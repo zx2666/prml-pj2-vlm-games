@@ -1,0 +1,32 @@
+{
+  "checked_boards": 84,
+  "checked_rows": 504,
+  "deterministic_ok": {
+    "qa1": 84,
+    "qa2": 84,
+    "qa5": 84,
+    "qa6": 84
+  },
+  "path_ok": {
+    "qa3": 84,
+    "qa4": 84
+  },
+  "static_text_ok": {
+    "qa1": 84,
+    "qa2": 84,
+    "qa3": 84,
+    "qa4": 84,
+    "qa5": 84,
+    "qa6": 84
+  },
+  "render": {
+    "checked": 84,
+    "pixel_identical": 0,
+    "mean_abs_diff_mean": 0.9523318608601888,
+    "mean_abs_diff_max": 1.0675218105316162,
+    "frac_pixels_diff_gt8_mean": 0.01120299941793257,
+    "frac_pixels_diff_gt8_max": 0.011400757166035695
+  },
+  "rows_missing_per_board": {},
+  "failures": []
+}

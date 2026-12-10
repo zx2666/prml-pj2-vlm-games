@@ -15,3 +15,6 @@ __pycache__/
 *.pt
 *.pth
 *.ckpt
+
+# maze_py 调试用的裁剪对比图
+generators/maze_py/*.png

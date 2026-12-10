@@ -1,0 +1,11 @@
+# 课程测试集按字节做 SHA-256 校验（test_data/manifest.json），
+# 任何换行转换都会导致 evaluate.py 报 "Test artifact changed"。
+test_data/** -text
+
+# 二进制资产不做任何转换。
+*.png binary
+*.jpg binary
+*.safetensors binary
+*.bin binary
+*.pt binary
+*.jar binary
