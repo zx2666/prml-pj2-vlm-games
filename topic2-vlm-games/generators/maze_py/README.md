@@ -75,7 +75,31 @@ maze-train/
 - 官方测试集是 84 棋盘 / 504 题；自用训练集比测试集大约 10 倍，足够做 SFT，又不会把 4090 的预算耗在数据上。
 - 若要扩量，改 `--small/--medium/--large` 即可；数据量翻倍对生成时间近似线性。
 
-## 7. 已知限制 / 交给 03 的注意事项
+## 7. 文本网格版（给 03 的 H2 配对实验用）
+
+加 `--text-grid` 会额外写一份 `data_textgrid.json`：**同一批棋盘、同一批题目、同一批答案**，
+只把"看图片"换成"读字符网格"，用于训练"看图 → 符号化"这一层（见 `docs/hypothesis_03.md` 的 H2）。
+
+```
+**Rules:**
+1. ... The maze is given below as a text grid, one character per cell.
+3. '#' is a wall (obstacle), '.' is an empty cell, 'P' is the player, 'G' is the goal.
+**Grid:**
+```
+     col: 0 1 2 3 4 5 6 7 8
+row  0: # # # # # # # # #
+row  1: # . . . . . . . #
+row  3: # . . . # P . . #
+row  7: # . # G . . . . #
+```
+**Question:** Which of the following are the coordinates of the player?
+```
+
+- 每条记录多一个 `input_modality: "text_grid"` 字段；`image` 字段仍指向原图（保持 schema 兼容），
+  训练时若要做**纯文本配对**就忽略 image，若要做**图文配对**就照常喂图。
+- 已核对：`data_textgrid.json` 与 `data.json` 逐条同序，`answer` 与 `options` 完全一致。
+
+## 8. 已知限制 / 交给 03 的注意事项
 
 - `TurnCount`（qa4）的正确答案依赖生成时 DFS 走的路径，**不是最短路径**。我们自己生成的数据与官方同源同规则，所以训练目标一致；但不要用"最少步数"重新标注，否则会和官方的答案分布冲突。
 - 验证集（`val.json`）只是**域内**验证，不能当泛化证据。真正的泛化要看官方测试集里的 Snake。

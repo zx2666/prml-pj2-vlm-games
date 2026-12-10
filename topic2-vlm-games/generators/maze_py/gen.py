@@ -39,6 +39,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--start-id", type=int, default=0, help="image_id 起始值，默认 0")
     ap.add_argument("--exclude", default=DEFAULT_EXCLUDE, help="官方测试集状态指纹列表")
     ap.add_argument("--force", action="store_true", help="输出目录已有 data.json 时覆盖")
+    ap.add_argument("--text-grid", action="store_true",
+                    help="额外写出 data_textgrid.json：同一批题目的文本网格版（H2 配对训练用）")
     args = ap.parse_args(argv)
 
     if args.sample:
@@ -58,7 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"输出目录: {out}")
     print(f"种子: {args.seed}  棋盘数: {counts}")
 
-    stats = generate_dataset(out, counts, args.seed, exclusions, start_id=args.start_id)
+    stats = generate_dataset(out, counts, args.seed, exclusions,
+                             start_id=args.start_id, text_grid=args.text_grid)
 
     print("\n完成:")
     for _label, size in SIZES:
@@ -67,6 +70,8 @@ def main(argv: list[str] | None = None) -> int:
               f"（被测试集排除 {s['excluded']} 次，内部重复 {s['duplicate']} 次）")
     print(f"  总计 {stats.boards} 棋盘 / {stats.items} 条问答 / 随机尝试 {stats.trials} 次")
     print(f"  data.json: {data_json}")
+    if args.text_grid:
+        print(f"  data_textgrid.json: 同批题目的文本网格版（{stats.items} 条）")
     return 0
 
 

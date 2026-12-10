@@ -46,6 +46,17 @@ RULES_PREFIX = (
     "**Question:** "
 )
 
+# 文本网格版（H2：图像 ↔ 文本网格配对）的规则前缀。答案与图像版完全相同，
+# 只把"看图"换成"读字符网格"，用来把"看图→符号化"这一步显式变成训练目标。
+TEXT_RULES_PREFIX = (
+    "**Rules:**\n"
+    "1. This is a maze mini-game.The player needs to navigate around obstacles to reach the destination and achieve victory.\n"
+    "2. The maze is given below as a text grid, one character per cell.\n"
+    "3. '#' is a wall (obstacle), '.' is an empty cell, 'P' is the player, 'G' is the goal.\n"
+    "4. The player can only move onto '.' cells.\n"
+    "5. The coordinates are given in the format (row, col); rows and columns are indexed from 0, and the top-left cell is (0, 0).\n\n"
+)
+
 # com.zjt.templates.templates.AvailableDirections 里的四组候选
 _OPTS1 = ["up", "down", "left", "right"]
 _OPTS2 = ["up, down", "up, left", "up, right", "down, left", "down, right", "left, right"]
@@ -444,6 +455,44 @@ def build_qa(board: Board, image_id: int, rng: random.Random,
 _FONT_CACHE: dict[int, ImageFont.FreeTypeFont] = {}
 
 
+def to_text_grid(board: Board) -> str:
+    """把一个棋盘渲染成字符网格（P=玩家, G=终点, #=墙, .=空地）。"""
+    pr, pc = board.player
+    gr, gc = board.goal
+    lines = []
+    for r in range(board.rows):
+        cells = []
+        for c in range(board.cols):
+            if (r, c) == (pr, pc):
+                ch = "P"
+            elif (r, c) == (gr, gc):
+                ch = "G"
+            elif board.grid[r][c] == WALL:
+                ch = "#"
+            else:
+                ch = "."
+            cells.append(ch)
+        lines.append(f"row {r:>2}: " + " ".join(cells))
+    head = "     col: " + " ".join(f"{c % 10}" for c in range(board.cols))
+    return "**Grid:**\n```\n" + head + "\n" + "\n".join(lines) + "\n```\n"
+
+
+def build_textgrid_qa(board: Board, items: list[dict]) -> list[dict]:
+    """把图像版 6 道题改写成等价文本网格版（答案/选项/解析都不变）。"""
+    grid = to_text_grid(board)
+    out = []
+    for item in items:
+        q = item["question"]
+        if not q.startswith(RULES_PREFIX):
+            raise ValueError(f"{item['data_id']}: 题干不以 RULES_PREFIX 开头，无法改写")
+        tail = q[len(RULES_PREFIX):]
+        new = dict(item)
+        new["question"] = TEXT_RULES_PREFIX + grid + "**Question:** " + tail
+        new["input_modality"] = "text_grid"
+        out.append(new)
+    return out
+
+
 def _font(size: int = 20) -> ImageFont.FreeTypeFont:
     if size not in _FONT_CACHE:
         for name in ("arial.ttf", "C:/Windows/Fonts/arial.ttf", "DejaVuSans.ttf"):
@@ -534,8 +583,9 @@ def board_rng(seed: int, size: int, index: int) -> random.Random:
 
 def generate_dataset(out_dir: str, counts: dict[int, int], seed: int,
                      exclusions: set[str], start_id: int = 0,
-                     max_trials: int = 20000, quiet: bool = False) -> GenStats:
-    """按 sizes 生成数据，写出 images/ states/ data.json。
+                     max_trials: int = 20000, quiet: bool = False,
+                     text_grid: bool = False) -> GenStats:
+    """按 sizes 生成数据，写出 images/ states/ data.json（可选 data_textgrid.json）。
 
     counts: {9: n_small, 11: n_medium, 13: n_large}
     """
@@ -545,6 +595,7 @@ def generate_dataset(out_dir: str, counts: dict[int, int], seed: int,
     stats = GenStats()
     seen: set[str] = set()
     data: list[dict] = []
+    text_data: list[dict] = []
     image_id = start_id
 
     for size in (9, 11, 13):
@@ -576,6 +627,8 @@ def generate_dataset(out_dir: str, counts: dict[int, int], seed: int,
                 json.dump(board.state_dict(), fh, indent=2, ensure_ascii=False)
                 fh.write("\n")
             data.extend(items)
+            if text_grid:
+                text_data.extend(build_textgrid_qa(board, items))
             stats.boards += 1
             stats.items += len(items)
             stats.per_size[size]["made"] += 1
@@ -591,6 +644,14 @@ def generate_dataset(out_dir: str, counts: dict[int, int], seed: int,
     with open(data_path, "rb") as fh:
         digest = hashlib.sha256(fh.read()).hexdigest()
 
+    if text_grid:
+        tg_path = os.path.join(out_dir, "data_textgrid.json")
+        with open(tg_path, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(text_data, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+    else:
+        tg_path = None
+
     meta = {
         "generator": "generators/maze_py (python port of generators/maze)",
         "seed": seed,
@@ -603,6 +664,7 @@ def generate_dataset(out_dir: str, counts: dict[int, int], seed: int,
         "per_size": {str(k): v for k, v in stats.per_size.items()},
         "first_image_id": start_id,
         "data_json_sha256": digest,
+        "text_grid_json": os.path.basename(tg_path) if tg_path else None,
         "num_exclusions_loaded": len(exclusions),
     }
     with open(os.path.join(out_dir, "meta.json"), "w", encoding="utf-8", newline="\n") as fh:
