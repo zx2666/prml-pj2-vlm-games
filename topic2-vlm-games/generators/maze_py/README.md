@@ -26,8 +26,8 @@
 python gen.py --output ../../my-data/maze-train --small 300 --medium 300 --large 300 --seed 20251210
 python gen.py --output ../../my-data/maze-sample --sample --seed 20251210   # 每尺寸 8 个棋盘，联调用
 
-# 按棋盘切分训练/验证（同一棋盘的 6 道题只会落在同一侧）
-python split.py --data ../../my-data/maze-train --val-ratio 0.1 --seed 7
+# 按棋盘切分训练/验证：用跨游戏统一脚本（01 提供，同一棋盘的 6 道题只会落在同一侧）
+python ../split_by_state.py ../../my-data/maze-train/data.json --val-fraction 0.1
 
 # 校验：与官方 504 条测试样本逐条比对（答案、路径合法性、文本、渲染）
 python verify_official.py
@@ -40,14 +40,17 @@ maze-train/
   data.json          # 5400 条问答的 JSON 列表
   images/            # image_00000.png ...
   states/            # state_00000.json ...
-  train.json         # 切分后：4860 条
-  val.json           # 切分后：540 条
-  split.json         # 切分明细与统计
+  train.json         # 切分后：4860 条（训练侧，权威文件）
+  val.json           # 切分后：540 条（验证侧）
+  split-report.json  # 切分统计：棋盘数/题数/重叠数（seed 固定 42）
 ```
+
+切分用 `generators/split_by_state.py`（跨游戏统一，Sokoban 同款）。它按完整状态去重切分，
+报告里的 `train_val_overlap_boards` 必须为 0。
 
 ## 4. 数据契约（与官方 `test_data/games_data_test.json` 完全一致）
 
-每条记录 11 个字段，顺序固定为：
+每条记录 13 个字段，顺序固定为：
 
 `game_name, data_id, qa_type, question_id, question_description, image, state, plot_level, qa_level, question, answer, options, analysis`
 

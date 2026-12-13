@@ -8,7 +8,7 @@
 |---|---|---|
 | Maze 生成器 Python 复刻（可播种、可复现） | `generators/maze_py/` | 同 seed 重跑，`data.json` 与 24 张图逐字节相同 |
 | Maze 训练集 900 棋盘 / 5400 题（33 MB） | `my-data/maze-train/` | `state_guard.py` 实测 `overlap_rows: 0` |
-| 训练/验证切分（按棋盘，防同图泄漏） | 同上 `train.json`(4860) / `val.json`(540) / `split.json` | 三尺寸各 1/3；同一棋盘 6 题必在同一侧 |
+| 训练/验证切分（按棋盘，防同图泄漏） | 同上 `train.json`(4860) / `val.json`(540) / `split-report.json` | 三尺寸各 1/3；同一棋盘 6 题必在同一侧 |
 | 联调小样本 24 棋盘 / 144 题 | `my-data/maze-sample/` | 一次生成 <2 秒，pipeline 冒烟用 |
 | 文本网格版（H2 配对）5400 条 | `my-data/maze-train/data_textgrid.json` | 与 `data.json` 同序，答案/选项逐条一致 |
 | 官方测试集一致性校验 | `generators/maze_py/verify_official.py` | 504 题答案/路径/文本全通过；渲染差异仅字体抗锯齿 |
@@ -26,7 +26,7 @@
 ## 三、为什么值得看这几处代码
 
 1. `generators/maze_py/mazegen.py`：迷宫生成（DFS 挖洞 + 三桶最远落点）、6 类题目模板、完整状态序列化。**和 Java 原版逐条对齐**，任意一处改动都会让 `verify_official.py` 失败，所以它同时是"数据正确性"的活文档。
-2. `generators/maze_py/split.py`：为什么按棋盘切分——同一张图的 6 道题如果被分到两侧，验证集指标会虚高。这一点 03 的 pipeline 必须照做。
+2. `generators/split_by_state.py`（01 提供，跨游戏统一）：为什么按完整状态切分——同一张图的 6 道题如果被分到两侧，验证集指标会虚高。已在 Maze 上验证：810 棋盘 / 4860 题训练，90 棋盘 / 540 题验证，重叠 0。
 3. `generators/maze_py/verify_official.py`：不依赖任何模型，只用官方 504 条测试数据反推"我们的生成器对不对"。任何人改了生成器，跑一遍这个脚本就能知道有没有破坏数据。
 
 ## 四、待办 / 依赖
@@ -38,12 +38,15 @@
 - [ ] D4 需要我出"失败阶段分析"的图表脚本（按 TP/SP/SO × plot_level 拆分的 Δ 柱状图），等第一次评测结果。
 - [ ] 报告 §2 需要 04 把 `docs/related_work.md` 的会议信息再核一次（ICLR/ICML 2026 录用状态）。
 
+- [x] 本地验收脚本 `generators/maze_py/acceptance.py`（8 项 C1–C8，全过 5.7 s）+ 验收单 `docs/acceptance-02.md`。
+
 ## 五、如何复跑
 
 ```bash
 cd generators/maze_py
+python acceptance.py                           # 本地验收：8 项全过，5.7 秒（详见 docs/acceptance-02.md）
 python gen.py   --output ../../my-data/maze-train --small 300 --medium 300 --large 300 --seed 20251210
-python split.py --data ../../my-data/maze-train --val-ratio 0.1 --seed 7
+python ../split_by_state.py ../../my-data/maze-train/data.json --val-fraction 0.1
 python verify_official.py            # 约 40 秒，需要 numpy
 python ../../generators/state_guard.py ../../my-data/maze-train/data.json
 ```

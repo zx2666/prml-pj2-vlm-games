@@ -1,14 +1,14 @@
-"""Maze 数据合成命令行入口。
+"""Command-line entry point for maze data synthesis.
 
-用法示例
+Usage examples
 --------
-# 小样本（给 03 联调用）：每个尺寸 8 个棋盘 = 144 条问答、24 张图
+# Small sample (used by the 03 integration): 8 boards per size = 144 QA items, 24 images
 python gen.py --output ../../my-data/maze-sample --sample
 
-# 正式训练集：每个尺寸 300 个棋盘（900 棋盘 / 5400 条问答）
+# Full training set: 300 boards per size (900 boards / 5400 QA items)
 python gen.py --output ../../my-data/maze-train --small 300 --medium 300 --large 300
 
-# 换一个种子重跑会得到完全不同的棋盘；同一种子逐字节可复现
+# Re-running with another seed gives completely different boards; the same seed is byte-for-byte reproducible
 python gen.py --output /tmp/maze-check --sample --seed 20251210
 """
 

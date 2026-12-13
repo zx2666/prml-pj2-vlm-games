@@ -1,20 +1,20 @@
-"""Maze 数据合成的 Python 复刻版（对应 topic2-vlm-games/generators/maze 的 Java 实现）。
+"""Python replica of maze data synthesis (counterpart of the Java implementation under topic2-vlm-games/generators/maze).
 
-改写动机
+Motivation for this rewrite
 --------
-1. 原版用 `new Random()` 不设种子，无法复现、无法做"数据量--效果"的对照实验；
-2. 原版依赖 JDK17 + Gradle，本机没有 Java 环境，也不好在小样本上快速迭代；
-3. 课程要求：允许换语言改写，但**必须保留完整状态排重逻辑**（见 state_key，
-   与 generators/state_guard.py 逐字节一致）。
+1. The original used `new Random()` with no seed, so runs were not reproducible and "data size vs. effect" comparison experiments were impossible;
+2. The original depends on JDK17 + Gradle; this machine has no Java setup, and quick iteration on small samples is hard;
+3. Course requirement: rewriting in another language is allowed, but the **full state exclusion logic must be kept** (see state_key,
+   byte-for-byte identical to generators/state_guard.py).
 
-与原版的差异（均为有意为之，且不改变题目语义）
+Differences from the original (all intentional, and none of them changes the task semantics)
 --------------------------------------------
-* 所有随机数来自显式种子：同一 (seed, size, index) 必然生成同一棋盘；
-* 选项顺序：原版依赖 HashSet 的遍历顺序（JVM 相关、跨机不稳定），这里在保持
-  "正确答案位置随机" 的前提下改成确定性构造（去重后按种子洗牌）；
-  qa5 仍按原版"按选项长度升序"排列，以维持与官方测试集一致的分布；
-* 排重除官方测试集外，还排掉本次生成内部重复的棋盘（原版没有查自身重复）；
-* 图片渲染用 Pillow 复刻 Java2D 的几何（见 render_board），像素级误差见 verify_official.py。
+* Every random number comes from an explicit seed: the same (seed, size, index) always yields the same board;
+* Option order: the original relied on HashSet iteration order (JVM-dependent and unstable across machines); here, while keeping
+  "the correct answer position is random", we use a deterministic construction (dedup, then shuffle by seed);
+  qa5 still follows the original "ascending option length" order, to keep the distribution aligned with the official test set;
+* Besides the official test set, exclusion also drops boards duplicated inside this run (the original never checked for self-duplicates);
+* Images are rendered with Pillow replicating the Java2D geometry (see render_board); pixel-level error is covered in verify_official.py.
 """
 
 from __future__ import annotations
@@ -28,11 +28,11 @@ from dataclasses import dataclass, field
 from PIL import Image, ImageDraw, ImageFont
 
 # --------------------------------------------------------------------------- #
-# 常量（与 com.zjt.constants 一致）
+# Constants (identical to com.zjt.constants)
 # --------------------------------------------------------------------------- #
 EMPTY, WALL, PLAYER, GOAL = 0, 1, 2, 3
 CELL_SIZE = 30
-PAD = 50  # imageWidth - mazeWidth = 100 -> 左右各 50
+PAD = 50  # imageWidth - mazeWidth = 100 -> 50 on each side
 
 SIZES = [("Small", 9), ("Medium", 11), ("Large", 13)]
 PLOT_LEVEL = {9: "Easy", 11: "Medium", 13: "Hard"}
@@ -46,8 +46,8 @@ RULES_PREFIX = (
     "**Question:** "
 )
 
-# 文本网格版（H2：图像 ↔ 文本网格配对）的规则前缀。答案与图像版完全相同，
-# 只把"看图"换成"读字符网格"，用来把"看图→符号化"这一步显式变成训练目标。
+# Rule prefix for the text-grid variant (H2: image <-> text grid pairing). The answers are exactly the same as in the image variant;
+# only "looking at the image" is replaced by "reading the character grid", making the "image -> symbolization" step an explicit training target.
 TEXT_RULES_PREFIX = (
     "**Rules:**\n"
     "1. This is a maze mini-game.The player needs to navigate around obstacles to reach the destination and achieve victory.\n"
@@ -57,25 +57,25 @@ TEXT_RULES_PREFIX = (
     "5. The coordinates are given in the format (row, col); rows and columns are indexed from 0, and the top-left cell is (0, 0).\n\n"
 )
 
-# com.zjt.templates.templates.AvailableDirections 里的四组候选
+# The four candidate groups in com.zjt.templates.templates.AvailableDirections
 _OPTS1 = ["up", "down", "left", "right"]
 _OPTS2 = ["up, down", "up, left", "up, right", "down, left", "down, right", "left, right"]
 _OPTS3 = ["up, down, left", "up, down, right", "up, left, right", "down, left, right"]
 _OPTS4 = ["up, down, left, right"]
 
 WALL_RGB = (173, 216, 230)
-# java.awt.Color.LIGHT_GRAY 是 (192,192,192)，不是 CSS 的 211；实测官方图像里网格线就是 192。
+# java.awt.Color.LIGHT_GRAY is (192,192,192), not the CSS value 211; the grid lines measured in the official images are exactly 192.
 GRID_RGB = (192, 192, 192)
 
 
 # --------------------------------------------------------------------------- #
-# 状态指纹：必须与 generators/state_guard.py 完全一致
+# State fingerprint: must be exactly consistent with generators/state_guard.py
 # --------------------------------------------------------------------------- #
 def state_key(grid: list[list[int]], game: str = "maze") -> str:
-    """game:rows:cols:r0c0,r0c1,...;r1c0,...  的 SHA-256（小写 hex）。
+    """SHA-256 (lowercase hex) of game:rows:cols:r0c0,r0c1,...;r1c0,...
 
-    只在生成端做一次即可；这里刻意不复用 state_guard（它按需 import），
-    以免生成器在裁剪过的环境里跑不起来。
+    Computing it once on the generation side is enough; state_guard is deliberately not reused here (it imports on demand),
+    so the generator still runs in a trimmed-down environment.
     """
     n_row, n_col = len(grid), len(grid[0])
     body = ";".join(",".join(str(v) for v in row) for row in grid)
@@ -99,7 +99,7 @@ def load_exclusions(path: str) -> set[str]:
 
 
 # --------------------------------------------------------------------------- #
-# 棋盘生成（MazeGen.generateMaze 的等价实现）
+# Board generation (equivalent implementation of MazeGen.generateMaze)
 # --------------------------------------------------------------------------- #
 @dataclass
 class Board:
@@ -136,7 +136,7 @@ def _carve(grid: list[list[int]], row: int, col: int, rng: random.Random) -> Non
 
 
 def generate_board(rows: int, cols: int, rng: random.Random) -> Board:
-    """随机 DFS 生成完美迷宫，再按原版规则放置玩家与终点。"""
+    """Generate a perfect maze with a randomized DFS, then place the player and the goal by the original rules."""
     if rows % 2 == 0 or cols % 2 == 0:
         raise ValueError("迷宫行列数必须为奇数")
     grid = [[WALL] * cols for _ in range(rows)]
@@ -161,7 +161,7 @@ def generate_board(rows: int, cols: int, rng: random.Random) -> Board:
 
 
 # --------------------------------------------------------------------------- #
-# 求解：随机 DFS + 转向计数（MazeUtils 的等价实现）
+# Solving: randomized DFS + turn counting (equivalent implementation of MazeUtils)
 # --------------------------------------------------------------------------- #
 _DIRS = [(-1, 0, "up"), (1, 0, "down"), (0, -1, "left"), (0, 1, "right")]
 
@@ -176,9 +176,9 @@ def _walkable(grid: list[list[int]], r: int, c: int) -> bool:
 
 
 def dfs_solve(board: Board, rng: random.Random) -> tuple[list[tuple[int, int]], str]:
-    """随机 DFS 找到第一条到终点的路径，同时产出与 Java 版同格式的过程描述。
+    """Randomized DFS finds the first path to the goal and emits a process description in the same format as the Java version.
 
-    返回 (path, info)。path 是一串相邻格坐标，从玩家位置到终点。
+    Returns (path, info). path is a list of adjacent cell coordinates from the player position to the goal.
     """
     grid = [row[:] for row in board.grid]
     goal = board.goal
@@ -187,7 +187,7 @@ def dfs_solve(board: Board, rng: random.Random) -> tuple[list[tuple[int, int]], 
     path: list[tuple[int, int]] = [board.player]
     visited[board.player[0]][board.player[1]] = True
 
-    # 栈元素：(格子, 已考察到第几个方向)
+    # Stack element: (cell, index of the next direction to examine)
     stack: list[list] = [[board.player, 0]]
     dirs = [d for d in _DIRS]
     rng.shuffle(dirs)
@@ -220,7 +220,7 @@ def dfs_solve(board: Board, rng: random.Random) -> tuple[list[tuple[int, int]], 
                 return path, "".join(info)
             continue
 
-        # 回溯
+        # Backtrack
         stack.pop()
         if stack:
             back = stack[-1][0]
@@ -244,7 +244,7 @@ def path_actions(path: list[tuple[int, int]]) -> list[str]:
 
 
 def count_turns(path: list[tuple[int, int]]) -> tuple[int, str]:
-    """返回 (转弯次数, 过程描述)；口径与 MazeUtils.countTurns 相同。"""
+    """Return (turn count, process description); same convention as MazeUtils.countTurns."""
     if path is None or len(path) < 2:
         return 0, ""
     info = ["Let's count the number of turns step by step.\n"]
@@ -271,14 +271,14 @@ def available_directions(board: Board) -> list[str]:
 
 
 # --------------------------------------------------------------------------- #
-# 六种题型（templates/ 的等价实现）
+# The six question types (equivalent implementation of templates/)
 # --------------------------------------------------------------------------- #
 def _coord(r: int, c: int) -> str:
     return f"({r}, {c})"
 
 
 def _finish(question: str, options: list[str], answer_text: str, question_id: int) -> tuple[str, list[str] | None, str]:
-    """按 A/B/C… 编号选项并回填答案字母。"""
+    """Label the options A/B/C... and fill in the answer letter."""
     if not options:
         return question, None, ""
     letters = "ABCDEFGH"
@@ -309,7 +309,7 @@ def _base(data_id: str, question_id: int, qa_type: str, qa_level: str,
 
 def build_qa(board: Board, image_id: int, rng: random.Random,
              qa6_direction: str | None = None) -> list[dict]:
-    """生成一个棋盘对应的 6 道题（顺序与原版注册顺序一致）。"""
+    """Generate the 6 questions for one board (same order as the original registration order)."""
     image = f"images/image_{image_id:05d}.png"
     state = f"states/state_{image_id:05d}.json"
     plot_level = PLOT_LEVEL[board.rows]
@@ -337,7 +337,7 @@ def build_qa(board: Board, image_id: int, rng: random.Random,
                     f"The coordinates of player are {ans_str}, so the right option is {answer}",
     })
 
-    # ---- qa2 GoalPosition（保留原版笔误：问号后多一个引号、Optoins）----
+    # ---- qa2 GoalPosition (keeping the original typos: an extra quote after the question mark, and "Optoins") ----
     ans_str = _coord(gr, gc)
     raw = [ans_str, _coord(gr + 1, gc), _coord(gr - 1, gc), _coord(gr, gc + 1), _coord(gr, gc - 1)]
     opts = list(dict.fromkeys(raw))
@@ -432,7 +432,7 @@ def build_qa(board: Board, image_id: int, rng: random.Random,
                     + "\nThe right option is " + answer,
     })
 
-    # ---- qa4 TurnCount（无选项，答案为数字）----
+    # ---- qa4 TurnCount (no options; the answer is a number) ----
     path2, info2 = dfs_solve(board, rng)
     turns, info_turn = count_turns(path2)
     q = RULES_PREFIX + ("Find the path to the finish and count the number of turns it takes to get there. "
@@ -445,18 +445,18 @@ def build_qa(board: Board, image_id: int, rng: random.Random,
         "analysis": "First," + info2 + "Therefore, the path is: " + path_to_string(path2)
                     + "\n\nThen," + info_turn + f"\nIn summary, the total number of turns is {turns}",
     })
-    # Gson 默认不序列化 null 字段：官方数据里 qa4 行没有 options 键，这里保持一致
+    # Gson does not serialize null fields by default: in the official data qa4 rows have no options key, so we keep it that way
     return items
 
 
 # --------------------------------------------------------------------------- #
-# 渲染（ImageGen.drawMaze 的等价实现）
+# Rendering (equivalent implementation of ImageGen.drawMaze)
 # --------------------------------------------------------------------------- #
 _FONT_CACHE: dict[int, ImageFont.FreeTypeFont] = {}
 
 
 def to_text_grid(board: Board) -> str:
-    """把一个棋盘渲染成字符网格（P=玩家, G=终点, #=墙, .=空地）。"""
+    """Render one board as a character grid (P=player, G=goal, #=wall, .=empty)."""
     pr, pc = board.player
     gr, gc = board.goal
     lines = []
@@ -478,7 +478,7 @@ def to_text_grid(board: Board) -> str:
 
 
 def build_textgrid_qa(board: Board, items: list[dict]) -> list[dict]:
-    """把图像版 6 道题改写成等价文本网格版（答案/选项/解析都不变）。"""
+    """Rewrite the 6 image-variant questions into the equivalent text-grid version (answers/options/analysis unchanged)."""
     grid = to_text_grid(board)
     out = []
     for item in items:
@@ -501,20 +501,20 @@ def _font(size: int = 20) -> ImageFont.FreeTypeFont:
                 break
             except OSError:
                 continue
-        else:  # 没有 TrueType 时退回位图字体（尺寸会有偏差，仅作兜底）
+        else:  # no TrueType font available: fall back to the bitmap font (sizes will be off; fallback only)
             _FONT_CACHE[size] = ImageFont.load_default()
     return _FONT_CACHE[size]
 
 
 def _disc(img: Image.Image, x: int, y: int, d: int, color: tuple[int, int, int], ss: int = 8) -> None:
-    """抗锯齿圆：8 倍超采样后 LANCZOS 缩回，接近 Java2D fillOval 的边缘。"""
+    """Antialiased disc: 8x supersampling followed by LANCZOS downscale, close to the edges of Java2D fillOval."""
     tile = Image.new("RGBA", (d * ss, d * ss), (0, 0, 0, 0))
     ImageDraw.Draw(tile).ellipse([0, 0, d * ss - 1, d * ss - 1], fill=color + (255,))
     img.alpha_composite(tile.resize((d, d), Image.LANCZOS), (x, y))
 
 
 def render_board(board: Board, path: list[tuple[int, int]] | None = None) -> Image.Image:
-    """画一张与官方测试图同风格的棋盘图（RGBA）。"""
+    """Draw a board image in the same style as the official test images (RGBA)."""
     rows, cols = board.rows, board.cols
     w, h = cols * CELL_SIZE + 100, rows * CELL_SIZE + 100
     left, top = (w - cols * CELL_SIZE) // 2, PAD
@@ -546,8 +546,8 @@ def render_board(board: Board, path: list[tuple[int, int]] | None = None) -> Ima
                 d = CELL_SIZE // 2
                 _disc(img, x + CELL_SIZE // 4, y + CELL_SIZE // 4, d, (255, 0, 0))
 
-    # 网格线：Java 里每个格子的 drawRect 落在整像素上，最终效果是每个格子边界一条
-    # 1px 实色线（后画的格子填充会盖掉再补回来），因此这里最后统一按整像素画一遍。
+    # Grid lines: in Java each cell's drawRect lands on whole pixels, so the net effect is one
+    # 1px solid line at each cell boundary (later cell fills cover it and it gets repainted), so here we draw them all once at the end on whole pixels.
     for k in range(rows + 1):
         y = top + k * CELL_SIZE
         draw.line([(left, y), (left + cols * CELL_SIZE, y)], fill=GRID_RGB + (255,), width=1)
@@ -556,14 +556,14 @@ def render_board(board: Board, path: list[tuple[int, int]] | None = None) -> Ima
         draw.line([(x, top), (x, top + rows * CELL_SIZE)], fill=GRID_RGB + (255,), width=1)
 
     if path:
-        # 仅用于自检可视化，正式数据不出路径
+        # For self-check visualization only; the final data never ships the path
         draw.line([(left + c * CELL_SIZE + CELL_SIZE // 2, top + r * CELL_SIZE + CELL_SIZE // 2)
                    for r, c in path], fill=(255, 165, 0, 255), width=3)
     return img
 
 
 # --------------------------------------------------------------------------- #
-# 数据合成
+# Data synthesis
 # --------------------------------------------------------------------------- #
 @dataclass
 class GenStats:
@@ -576,7 +576,7 @@ class GenStats:
 
 
 def board_rng(seed: int, size: int, index: int) -> random.Random:
-    """(seed, size, index) -> 独立的确定性随机源。"""
+    """(seed, size, index) -> an independent deterministic random source."""
     digest = hashlib.sha256(f"{seed}|{size}|{index}".encode("utf-8")).digest()
     return random.Random(int.from_bytes(digest[:8], "big"))
 
@@ -585,7 +585,7 @@ def generate_dataset(out_dir: str, counts: dict[int, int], seed: int,
                      exclusions: set[str], start_id: int = 0,
                      max_trials: int = 20000, quiet: bool = False,
                      text_grid: bool = False) -> GenStats:
-    """按 sizes 生成数据，写出 images/ states/ data.json（可选 data_textgrid.json）。
+    """Generate data for the given sizes and write images/ states/ data.json (optionally data_textgrid.json).
 
     counts: {9: n_small, 11: n_medium, 13: n_large}
     """
@@ -621,6 +621,9 @@ def generate_dataset(out_dir: str, counts: dict[int, int], seed: int,
             seen.add(key)
 
             items = build_qa(board, image_id, rng)
+            # Maze invariant: exactly 6 questions per board (the official test set is 84 boards x 6 = 504)
+            assert sorted(i["question_id"] for i in items) == [1, 2, 3, 4, 5, 6], \
+                f"棋盘 {image_id} 的题号不完整：{sorted(i['question_id'] for i in items)}"
             render_board(board).save(os.path.join(out_dir, "images", f"image_{image_id:05d}.png"))
             with open(os.path.join(out_dir, "states", f"state_{image_id:05d}.json"), "w",
                       encoding="utf-8", newline="\n") as fh:

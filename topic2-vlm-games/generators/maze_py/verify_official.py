@@ -1,12 +1,12 @@
-"""用官方测试集校验 Python 复刻版是否正确。
+"""Validate the Python replica against the official test set.
 
-做四件事（任何一项失败都会以非零码退出，可当作回归测试）：
-1. 确定性题型重算：qa1/qa2/qa5/qa6 的答案必须能从 state 唯一推出；
-2. 路径题自证：qa3 的答案路径必须从玩家出发、每步合法、终点正确；
-3. 数转弯自证：qa4 的 analysis 里写着路径，重算转弯数必须等于 answer；
-4. 渲染对齐：用 state 重画棋盘图，与官方 image 逐像素比较。
+Four checks are performed (any failure exits with a non-zero code, so it works as a regression test):
+1. Deterministic recomputation: the qa1/qa2/qa5/qa6 answers must be uniquely derivable from the state;
+2. Path self-proof: the qa3 answer path must start at the player, every step must be legal, and the goal must be correct;
+3. Turn-count self-proof: the qa4 analysis states the path; recomputing the turns must equal the answer;
+4. Render alignment: redraw the board from the state and compare it pixel by pixel with the official image.
 
-用法：
+Usage:
     python verify_official.py [--limit 0] [--no-render] [--report PATH]
 """
 
@@ -31,12 +31,12 @@ from mazegen import (  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 TEST_JSON = os.path.join(REPO, "test_data", "games_data_test.json")
-# image / state 字段里的路径是相对 test_data/ 的
+# The paths in the image / state fields are relative to test_data/
 TEST_ROOT = os.path.join(REPO, "test_data")
 
 
 def _opt_text(options: list[str], answer: str) -> str:
-    """从 'A. (0, 1)' 里取出答案对应的文本。"""
+    """Extract the answer text from 'A. (0, 1)'."""
     for opt in options:
         label, _, text = opt.partition(". ")
         if label.strip() == answer.strip():
@@ -78,7 +78,7 @@ _Q6_DIR_RE = re.compile(r"moving (up|down|left|right)\?")
 
 
 def _static_head(question: str) -> str:
-    """题面去掉选项列表后的部分（选项顺序在官方数据里是 HashSet 序，不可比）。"""
+    """The question with the option list removed (option order in the official data is HashSet order, hence not comparable)."""
     return question.split("\nA. ")[0]
 
 
@@ -87,7 +87,7 @@ def _norm_analysis(text: str) -> str:
 
 
 def _check_text(row: dict, ours: dict, board: Board) -> list[str]:
-    """比对题面/描述/解析的静态文本是否与官方逐字一致。"""
+    """Compare the static text of question/description/analysis against the official data, verbatim."""
     problems = []
     qid = row["question_id"]
     if row["question_description"] != ours["question_description"]:
@@ -214,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
                 pix["max_mean_abs"] = max(pix["max_mean_abs"], mean_abs)
                 pix["max_frac_gt8"] = max(pix["max_frac_gt8"], frac)
 
-    # 同一个 state 在测试集里应当只出现一次（保证"按 state 切分"有意义）
+    # Each state should appear only once in the test set (so that "splitting by state" is meaningful)
     dup = {k: v for k, v in by_state.items() if len({x["data_id"] for x in v}) != len(v)}
 
     report = {

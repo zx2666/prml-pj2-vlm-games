@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# 本地分析临时目录（不进仓库）
+/_pr2/
+/_probe/
+
