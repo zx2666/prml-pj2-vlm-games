@@ -12,7 +12,7 @@ fi
 
 data_dir=$(realpath "$1")
 run_dir=$(realpath -m "$3")
-base=${ROLE03_BASE:-/shared/models/Qwen2.5-VL-3B-Instruct}
+base=/shared/models/Qwen2.5-VL-3B-Instruct
 topic=$(pwd -P)
 test -f "$topic/training/verify_export.py"
 test -f "$base/config.json"
@@ -26,11 +26,6 @@ if [[ $# -eq 4 ]]; then
     test -f "$resume/trainer_state.json"
     cmp "$data_dir/data-audit.json" "$(dirname "$(dirname "$resume")")/data-audit.json"
     checkpoint_args=(--resume_from_checkpoint "$resume")
-fi
-
-quantization_args=()
-if [[ "${ROLE03_QLORA:-0}" == 1 ]]; then
-    quantization_args=(--quant_method bnb --quant_bits 4 --bnb_4bit_quant_type nf4)
 fi
 
 if [[ "$2" == smoke ]]; then
@@ -59,12 +54,13 @@ export MAX_PIXELS=${MAX_PIXELS:-401408} OMP_NUM_THREADS=4 WANDB_MODE=disabled
 swift sft \
     --model "$base" --model_type qwen2_5_vl --check_model false \
     --dataset "$data_dir/train.jsonl" --val_dataset "$data_dir/val.jsonl" \
-    --strict true --split_dataset_ratio 0 --seed 42 --data_seed 42 \
+    --strict true --split_dataset_ratio 0 --seed 42 --data_seed 42 --load_from_cache_file true \
     --tuner_type lora --target_modules all-linear --freeze_vit true --freeze_aligner true \
     --lora_rank 16 --lora_alpha 32 --lora_dropout 0.05 \
     --torch_dtype bfloat16 --attn_impl sdpa --gradient_checkpointing true \
     --learning_rate 0.0001 --warmup_ratio 0.03 --lr_scheduler_type cosine \
     --per_device_train_batch_size 1 --per_device_eval_batch_size 1 \
+    --dataloader_num_workers 0 --dataloader_persistent_workers false \
     --gradient_accumulation_steps "$accumulation" --max_length 4096 \
     --truncation_strategy delete --num_train_epochs 1 --max_steps "$steps" \
     --logging_steps 10 --save_strategy steps --eval_strategy steps \
@@ -72,7 +68,7 @@ swift sft \
     --save_total_limit 2 --load_best_model_at_end true \
     --metric_for_best_model eval_loss --greater_is_better false \
     --add_version false --report_to none \
-    --output_dir "$run_dir/checkpoints" "${quantization_args[@]}" "${checkpoint_args[@]}" \
+    --output_dir "$run_dir/checkpoints" "${checkpoint_args[@]}" \
     2>&1 | tee "$run_dir/train.log"
 
 best=$(python - "$run_dir/checkpoints" <<'PY' | tr -d '\r'
