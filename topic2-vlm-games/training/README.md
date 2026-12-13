@@ -1,0 +1,59 @@
+# 03 微调、选模与导出
+
+以课程提供的 Qwen2.5-VL-3B-Instruct 为基座，使用 Sokoban 和 Maze 的图像问答做 LoRA SFT。主实验使用生成器给出的分析过程，最后一行是官方评测可读的 JSON 答案。首轮使用现有全部合规题型。02 提出的按监督类型分组对照须另行固定数据、步数和比较方案，在本次训练里不作 H1 或 H2 的结论。
+
+## 数据版本和入口
+
+| 游戏 | 训练问答 | 验证问答 | 来源 |
+|---|---:|---:|---|
+| Sokoban | 5,933 | 653 | 01 的 Sokoban v1，Git 提交 `406df5d82e1ad6734653bbe3bff46a01c98fa79a` |
+| Maze | 4,860 | 540 | 02 的 Python 生成器，9×9、11×11、13×13 各 300 个棋盘，种子 `20251210` |
+
+在仓库的 `topic2-vlm-games` 目录执行。已有课程虚拟环境时，先激活环境，检查 `swift --version`。本配置使用 ms-swift 4.5.3。自建训练环境可在课程支持的 PyTorch CUDA 环境上安装 `ms-swift==4.5.3`、`transformers==5.16.1`、`qwen-vl-utils==0.0.14`、`peft==0.20.0` 和 `requirements-generation.txt` 的生成依赖。评测所用的 vLLM 不参与 03 的训练。
+
+```bash
+git fetch --depth=1 origin 406df5d82e1ad6734653bbe3bff46a01c98fa79a
+data="$HOME/prml-pj/my-data"
+mkdir -p "$data/sokoban-v1"
+git archive '406df5d:topic2-vlm-games/my-data/sokoban-v1' | tar -x -C "$data/sokoban-v1"
+
+python generators/maze_py/gen.py --output "$data/maze-train" \
+  --small 300 --medium 300 --large 300 --seed 20251210 --text-grid
+python generators/split_by_state.py "$data/maze-train/data.json" --val-fraction 0.1
+sha256sum "$data/maze-train"/{data.json,data_textgrid.json,train.json,val.json}
+
+python training/prepare.py --sokoban "$data/sokoban-v1" --maze "$data/maze-train" \
+  --output "$data/role03-smoke" --limit-per-game 8
+python training/prepare.py --sokoban "$data/sokoban-v1" --maze "$data/maze-train" \
+  --output "$data/role03-full"
+```
+
+Maze 的四个 SHA-256 应与 [02 的交接约定](../docs/server-data-layout.md)一致。转换时检查图片、题型和答案格式，分别核对两种游戏的训练和验证状态以及官方排除名单。验证通过时输出 `data-audit.json` 和两个 JSONL。发生失败时保留原始输入并使用新的输出目录重新转换。已经存在的正式数据目录可以复用。
+
+## Slurm 试跑和正式运行
+
+```bash
+runs="$HOME/prml-pj/role03-runs"
+mkdir -p "$runs"
+smoke=$(sbatch --parsable -p debug -t 00:45:00 \
+  -o "$runs/smoke-%j.log" training/role03.sbatch "$data/role03-smoke" smoke "$runs/smoke")
+squeue -j "$smoke"
+```
+
+试跑完成后查阅 `$runs/smoke/selection.json`。该 JSON 记录两步试跑选出的 checkpoint、独立域内验证损失和权重验证。通过后提交正式任务。
+
+```bash
+job=$(sbatch --parsable -p train -t 08:00:00 \
+  -o "$runs/full-%j.log" training/role03.sbatch "$data/role03-full" full "$runs/full")
+squeue -j "$job"
+```
+
+正式训练一轮，LoRA rank 16，学习率 `1e-4`，单卡梯度累加 8 次，按综合域内验证损失选模型。每 250 步保存并验证，保留最佳和最后的 checkpoint。中断续跑时，传入新的 run 目录及原 checkpoint 路径作为第 4 个参数，保留原训练目录和输入数据。
+
+## 交给 04 的文件
+
+- `full/model/`：合并后的完整 Hugging Face 模型目录。
+- `full/selection.json`：实际选用的 checkpoint、验证损失、更新确认与权重分片清单。
+- `full/data-audit.json`、`full/environment.txt`、`full/train.log` 和 `full/export.log`：数据版本、环境、训练及导出记录。
+
+04 用定版的 `full/model/` 和课程 `evaluate.py` 进行正式测试。03 的训练和选模只依赖自行划出的域内训练与验证数据。
