@@ -18,6 +18,10 @@
 **本地验收（一条命令，8 项全过，5.7 秒）：** `cd topic2-vlm-games && python generators/maze_py/acceptance.py`
 明细见 `docs/acceptance-02.md`（含每项证明什么、失败怎么查、三条已知偏差）。
 
+**数据在服务器上的固定路径：** `~/prml-pj/my-data/maze-train/`。**必须在服务器上用 `--seed 20251210`
+自己跑一遍生成**（仓库里只有生成器、没有图，别手工拷别人的），三条命令 + 四个 sha256 校验值见
+`docs/server-data-layout.md`。
+
 ## 字段契约（与官方测试集逐字段一致）
 
 `game_name, data_id, qa_type, question_id, question_description, image, state, plot_level, qa_level, question, answer, options, analysis`
