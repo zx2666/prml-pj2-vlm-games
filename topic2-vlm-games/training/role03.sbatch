@@ -71,11 +71,28 @@ swift sft \
     --prediction_loss_only true --save_steps "$interval" --eval_steps "$interval" \
     --save_total_limit 2 --load_best_model_at_end true \
     --metric_for_best_model eval_loss --greater_is_better false \
-    --add_version false --create_checkpoint_symlink true --report_to none \
+    --add_version false --report_to none \
     --output_dir "$run_dir/checkpoints" "${quantization_args[@]}" "${checkpoint_args[@]}" \
     2>&1 | tee "$run_dir/train.log"
 
-best=$(realpath "$run_dir/checkpoints/best")
+best=$(python - "$run_dir/checkpoints" <<'PY' | tr -d '\r'
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+checkpoints = [
+    folder for folder in root.glob("checkpoint-*")
+    if (folder / "trainer_state.json").is_file()
+]
+latest = max(checkpoints, key=lambda folder: int(folder.name.removeprefix("checkpoint-")))
+state = json.loads((latest / "trainer_state.json").read_text(encoding="utf-8"))
+best = state.get("best_model_checkpoint")
+if not best or not Path(best).is_dir():
+    raise SystemExit("No validation-selected checkpoint was found")
+print(Path(best).resolve().as_posix())
+PY
+)
 test -f "$best/adapter_config.json"
 swift export --model "$base" --model_type qwen2_5_vl --adapters "$best" \
     --load_args false --merge_lora true --safe_serialization true --torch_dtype bfloat16 \
