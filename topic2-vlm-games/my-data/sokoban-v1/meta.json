@@ -1,0 +1,15 @@
+{
+  "game": "sokoban",
+  "generator": "Course-provided Python generator",
+  "seed": 42,
+  "requested_boards": 1650,
+  "boards_with_questions": 1650,
+  "unique_states": 1580,
+  "total_questions": 6586,
+  "board_size_distribution": {
+    "12x12": 550,
+    "5x5": 550,
+    "8x8": 550
+  },
+  "python_version": "3.13.12"
+}

@@ -1,0 +1,6 @@
+{
+  "requested_boards": 1650,
+  "samples": 6586,
+  "rejected_test_states": 12,
+  "exclusion_file": "C:\\Users\\chaox\\Desktop\\prml-pj2-vlm-games-main\\topic2-vlm-games\\test_data\\excluded-states.txt"
+}

@@ -1,0 +1,13 @@
+{
+  "seed": 42,
+  "val_board_fraction": 0.1,
+  "train": {
+    "boards": 1422,
+    "questions": 5933
+  },
+  "val": {
+    "boards": 158,
+    "questions": 653
+  },
+  "train_val_overlap_boards": 0
+}

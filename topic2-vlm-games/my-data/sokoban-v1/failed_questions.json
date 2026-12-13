@@ -1,0 +1,72 @@
+[
+    {
+        "board_id": 93,
+        "question_id": 6,
+        "reason": "No reachable end position for a transition path question"
+    },
+    {
+        "board_id": 453,
+        "question_id": 6,
+        "reason": "No reachable end position for a transition path question"
+    },
+    {
+        "board_id": 456,
+        "question_id": 1,
+        "reason": "Player cannot move on this board"
+    },
+    {
+        "board_id": 592,
+        "question_id": 1,
+        "reason": "Player cannot move on this board"
+    },
+    {
+        "board_id": 624,
+        "question_id": 1,
+        "reason": "Player cannot move on this board"
+    },
+    {
+        "board_id": 636,
+        "question_id": 1,
+        "reason": "Player cannot move on this board"
+    },
+    {
+        "board_id": 657,
+        "question_id": 6,
+        "reason": "No reachable end position for a transition path question"
+    },
+    {
+        "board_id": 687,
+        "question_id": 6,
+        "reason": "No reachable end position for a transition path question"
+    },
+    {
+        "board_id": 744,
+        "question_id": 1,
+        "reason": "Player cannot move on this board"
+    },
+    {
+        "board_id": 1041,
+        "question_id": 6,
+        "reason": "No reachable end position for a transition path question"
+    },
+    {
+        "board_id": 1152,
+        "question_id": 1,
+        "reason": "Player cannot move on this board"
+    },
+    {
+        "board_id": 1503,
+        "question_id": 6,
+        "reason": "No reachable end position for a transition path question"
+    },
+    {
+        "board_id": 1578,
+        "question_id": 1,
+        "reason": "Player cannot move on this board"
+    },
+    {
+        "board_id": 1581,
+        "question_id": 6,
+        "reason": "No reachable end position for a transition path question"
+    }
+]

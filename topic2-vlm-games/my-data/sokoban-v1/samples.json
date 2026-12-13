@@ -1,0 +1,74 @@
+[
+  {
+    "game_name": "sokoban",
+    "data_id": "sokoban-data-00001-00001",
+    "image": "images/board_00001.png",
+    "state": "states/board_00001.json",
+    "plot_level": "Medium",
+    "qa_level": "Medium",
+    "qa_type": "State Prediction",
+    "question_id": 1,
+    "question_description": "Given a sequence of player moves, predict the final position of the player",
+    "question": "This is a Sokoban puzzle where cartoon person is player, green X is target, brown box with X is box to push, brown tiles are walls, and light brown areas are movable spaces.The coordinates (x, y) in this puzzle represent the matrix format.If the player makes these moves: Left → Left → Right → Down → Right → Right → Down → Left, where will player end up?\n\nOptions:\n[1] (3, 2)\n[2] (3, 1)\n[3] (4, 3)\n[4] (6, 4)\n[5] (2, 3)\n[6] (1, 6)\n[7] (6, 1)\n[8] (4, 1)",
+    "answer": 7,
+    "analysis": "- Player position: (5, 3)\n- Boxes positions: (2, 3)\n- Target positions: (6, 4)\nMove sequence analysis:\nInitial position: (5, 3)\nMove 1 - Left: Player moves from (5, 3) to (5, 2)\nMove 2 - Left: Player moves from (5, 2) to (5, 1)\nMove 3 - Right: Player moves from (5, 1) to (5, 2)\nMove 4 - Down: Player moves from (5, 2) to (6, 2)\nMove 5 - Right: Failed - Wall in the way (Player stays at (6, 2))\nMove 6 - Right: Failed - Wall in the way (Player stays at (6, 2))\nMove 7 - Down: Failed - Wall in the way (Player stays at (6, 2))\nMove 8 - Left: Player moves from (6, 2) to (6, 1)\n\nFinal position: (6, 1)\n\nSo the answer is (6, 1). The option number is 7. ",
+    "options": [
+      "(3, 2)",
+      "(3, 1)",
+      "(4, 3)",
+      "(6, 4)",
+      "(2, 3)",
+      "(1, 6)",
+      "(6, 1)",
+      "(4, 1)"
+    ]
+  },
+  {
+    "game_name": "sokoban",
+    "data_id": "sokoban-data-00001-00004",
+    "image": "images/board_00001.png",
+    "state": "states/board_00001.json",
+    "plot_level": "Medium",
+    "qa_level": "Easy",
+    "qa_type": "Target Perception",
+    "question_id": 4,
+    "question_description": "Identify the current position of the player on the board",
+    "question": "This is a Sokoban puzzle where cartoon person is player, green X is target, brown box with X is box to push, brown tiles are walls, and light brown areas are movable spaces.The coordinates (x, y) in this puzzle represent the matrix format.What is the current position of the player (row, column)?\nOptions:\n[1] (4, 1)\n[2] (2, 2)\n[3] (6, 1)\n[4] (3, 1)\n[5] (5, 3)\n[6] (1, 6)\n[7] (4, 4)\n[8] (4, 5)",
+    "answer": 5,
+    "analysis": "- Player position: (5, 3)\n- Boxes positions: (2, 3)\n- Target positions: (6, 4)\nThe player is currently at position (5, 3).\n\nSo the answer is (5, 3). The option number is 5.",
+    "options": [
+      "(4, 1)",
+      "(2, 2)",
+      "(6, 1)",
+      "(3, 1)",
+      "(5, 3)",
+      "(1, 6)",
+      "(4, 4)",
+      "(4, 5)"
+    ]
+  },
+  {
+    "game_name": "sokoban",
+    "data_id": "sokoban-data-00001-00006",
+    "image": "images/board_00001.png",
+    "state": "states/board_00001.json",
+    "plot_level": "Medium",
+    "qa_level": "Hard",
+    "qa_type": "Strategy Optimization",
+    "question_id": 6,
+    "question_description": "Find the optimal sequence of moves to reach a specific position",
+    "question": "This is a Sokoban puzzle where cartoon person is player, green X is target, brown box with X is box to push, brown tiles are walls, and light brown areas are movable spaces.The coordinates (x, y) in this puzzle represent the matrix format.Treat the boxes as walls,What is the shortest sequence of moves for human to move himself from position (5, 3) to position (3, 1)?\n\nOptions:\n[1] Up → Down → Right → Up → Right\n[2] Up → Right → Left → Down\n[3] Up → Up → Left → Left\n[4] Right → Up → Left → Left\n[5] Up → Up → Right → Left\n[6] Up → Left → Up\n[7] Left → Right → Left → Up → Up → Right\n[8] Right → Down → Up → Up → Down → Up",
+    "answer": 3,
+    "analysis": "- Player position: (5, 3)\n- Boxes positions: (2, 3)\n- Target positions: (6, 4)\nStart position: (5, 3)\nEnd position: (3, 1)\nOptimal move sequence: Up → Up → Left → Left\n\nSo the answer is Up → Up → Left → Left. The option number is 3. ",
+    "options": [
+      "Up → Down → Right → Up → Right",
+      "Up → Right → Left → Down",
+      "Up → Up → Left → Left",
+      "Right → Up → Left → Left",
+      "Up → Up → Right → Left",
+      "Up → Left → Up",
+      "Left → Right → Left → Up → Up → Right",
+      "Right → Down → Up → Up → Down → Up"
+    ]
+  }
+]
