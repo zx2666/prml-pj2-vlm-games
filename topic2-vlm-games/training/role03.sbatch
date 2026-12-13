@@ -65,7 +65,7 @@ swift sft \
     --torch_dtype bfloat16 --attn_impl sdpa --gradient_checkpointing true \
     --learning_rate 0.0001 --warmup_ratio 0.03 --lr_scheduler_type cosine \
     --per_device_train_batch_size 1 --per_device_eval_batch_size 1 \
-    --gradient_accumulation_steps "$accumulation" --max_length 2048 \
+    --gradient_accumulation_steps "$accumulation" --max_length 4096 \
     --truncation_strategy delete --num_train_epochs 1 --max_steps "$steps" \
     --logging_steps 10 --save_strategy steps --eval_strategy steps \
     --prediction_loss_only true --save_steps "$interval" --eval_steps "$interval" \
