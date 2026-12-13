@@ -12,10 +12,11 @@
 在仓库的 `topic2-vlm-games` 目录执行。已有课程虚拟环境时，先激活环境，检查 `swift --version`。本配置使用 ms-swift 4.5.3。自建训练环境可在课程支持的 PyTorch CUDA 环境上安装 `ms-swift==4.5.3`、`transformers==5.16.1`、`qwen-vl-utils==0.0.14`、`peft==0.20.0` 和 `requirements-generation.txt` 的生成依赖。评测所用的 vLLM 不参与 03 的训练。
 
 ```bash
+set -o pipefail
 git fetch --depth=1 origin 406df5d82e1ad6734653bbe3bff46a01c98fa79a
 data="$HOME/prml-pj/my-data"
 mkdir -p "$data/sokoban-v1"
-git archive '406df5d:topic2-vlm-games/my-data/sokoban-v1' | tar -x -C "$data/sokoban-v1"
+git -C .. archive '406df5d:topic2-vlm-games/my-data/sokoban-v1' | tar -x -C "$data/sokoban-v1"
 
 python generators/maze_py/gen.py --output "$data/maze-train" \
   --small 300 --medium 300 --large 300 --seed 20251210 --text-grid
