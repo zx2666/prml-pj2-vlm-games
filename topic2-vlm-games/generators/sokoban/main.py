@@ -203,11 +203,58 @@ def get_question_description(question_id: int) -> str:
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
+    parser.add_argument(
+    "--seed",
+    type=int,
+    default=None,
+    help="随机种子，用于复现实验结果"
+)
     parser.add_argument("--boards", type=int, default=3)
     parser.add_argument("--output", default="sokoban_dataset")
     parser.add_argument("--exclude-states", type=Path, default=DEFAULT_EXCLUSIONS)
     args = parser.parse_args()
+    if args.seed is not None:
+        random.seed(args.seed)
+        print(f"随机种子已设置为：{args.seed}")
     if args.boards < 1:
         parser.error("--boards must be positive")
     dataset = generate_dataset(args.boards, args.output, args.exclude_states)
+    # 保存数据生成配置
+    from collections import Counter
+    import platform
+
+    state_paths = {row["state"] for row in dataset}
+    board_sizes = Counter()
+    unique_states = set()
+
+    for state_path in state_paths:
+        path = Path(args.output) / state_path
+        state = json.loads(path.read_text(encoding="utf-8"))
+
+        grid = state["grid"]
+        size = f"{len(grid)}x{len(grid[0])}"
+        board_sizes[size] += 1
+
+        unique_states.add(state_key("sokoban", state))
+
+    meta = {
+        "game": "sokoban",
+        "generator": "Course-provided Python generator",
+        "seed": args.seed,
+        "requested_boards": args.boards,
+        "boards_with_questions": len(state_paths),
+        "unique_states": len(unique_states),
+        "total_questions": len(dataset),
+        "board_size_distribution": dict(sorted(board_sizes.items())),
+        "python_version": platform.python_version()
+    }
+
+    meta_path = Path(args.output) / "meta.json"
+
+    meta_path.write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8"
+    )
+
+    print(f"生成配置已保存：{meta_path}")
     print(f"Generated {len(dataset)} questions")
