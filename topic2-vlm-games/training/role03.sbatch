@@ -34,7 +34,7 @@ if [[ "$2" == smoke ]]; then
     accumulation=1
 else
     steps=-1
-    interval=250
+    interval=${ROLE03_EVAL_STEPS:-250}
     accumulation=8
 fi
 python - "$data_dir/data-audit.json" "$2" <<'PY'
