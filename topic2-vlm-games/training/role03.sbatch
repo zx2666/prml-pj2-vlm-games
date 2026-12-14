@@ -12,7 +12,7 @@ fi
 
 data_dir=$(realpath "$1")
 run_dir=$(realpath -m "$3")
-base=/shared/models/Qwen2.5-VL-3B-Instruct
+base=${ROLE03_INITIAL_MODEL:-/shared/models/Qwen2.5-VL-3B-Instruct}
 topic=$(pwd -P)
 test -f "$topic/training/verify_export.py"
 test -f "$base/config.json"
@@ -34,7 +34,7 @@ if [[ "$2" == smoke ]]; then
     accumulation=1
 else
     steps=-1
-    interval=250
+    interval=${ROLE03_EVAL_STEPS:-250}
     accumulation=8
 fi
 python - "$data_dir/data-audit.json" "$2" <<'PY'
@@ -55,10 +55,10 @@ swift sft \
     --model "$base" --model_type qwen2_5_vl --check_model false \
     --dataset "$data_dir/train.jsonl" --val_dataset "$data_dir/val.jsonl" \
     --strict true --split_dataset_ratio 0 --seed 42 --data_seed 42 --load_from_cache_file true \
-    --tuner_type lora --target_modules all-linear --freeze_vit true --freeze_aligner true \
+    --tuner_type lora --target_modules all-linear --freeze_vit "${ROLE03_FREEZE_VIT:-true}" --freeze_aligner "${ROLE03_FREEZE_ALIGNER:-true}" \
     --lora_rank 16 --lora_alpha 32 --lora_dropout 0.05 \
     --torch_dtype bfloat16 --attn_impl sdpa --gradient_checkpointing true \
-    --learning_rate 0.0001 --warmup_ratio 0.03 --lr_scheduler_type cosine \
+    --learning_rate "${ROLE03_LEARNING_RATE:-0.0001}" --warmup_ratio 0.03 --lr_scheduler_type cosine \
     --per_device_train_batch_size 1 --per_device_eval_batch_size 1 \
     --dataloader_num_workers 0 --dataloader_persistent_workers false \
     --gradient_accumulation_steps "$accumulation" --max_length 4096 \

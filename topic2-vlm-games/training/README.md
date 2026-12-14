@@ -69,4 +69,8 @@ squeue -j "$job"
 
 试跑 12547 每种游戏各取 8 条训练和 8 条验证问答，完成 2 次更新和合并导出检查。全量数据预先转换，正式训练在试跑成功后启动。正式作业 12548 使用上述合并数据，运行 1 小时 44 分 31 秒，成功完成一轮。域内验证选中第 1350 步，验证损失为 0.00765351。两份合并权重均通过检查。
 
-服务器的 `/home/g36/prml-pj/role03-runs/full/` 保存了 `selection.json`、`data-audit.json`、`environment.txt`、`train.log` 和 `export.log`。训练代码版本为 `e07df6b`，训练参数见同目录的 `role03.sbatch`，复现步骤见上文，报告方法小节见 `method.tex`。本轮使用生成器分析（如有）加答案的监督方式。答案单独监督的对照和 02 的 H1/H2 均未运行，官方测试准确率由 04 另行评测。
+服务器的 `/home/g36/prml-pj/role03-runs/full/` 保存了 `selection.json`、`data-audit.json`、`environment.txt`、`train.log` 和 `export.log`。训练代码版本为 `e07df6b`，训练参数见同目录的 `role03.sbatch`，复现步骤见上文，报告方法小节见 `method.tex`。本轮使用生成器分析（如有）加答案的监督方式。答案单独监督的对照与三组官方测试结果见 `role03/sft-lora` 分支的 README。02 的题型与模态假设 H1/H2 仍未单独检验。
+
+## 静态网格读出实验（分支 `role03/grid-readout`）
+
+在仅答案监督之上加入静态彩色网格读出问答，检验感知类监督对未见游戏的零样本迁移，设计、数据构成、预注册选模规则与复现命令见 [readout.md](readout.md)。训练与选模只用域内验证；官方 Snake 分数仅在冻结后用于分析。
