@@ -55,7 +55,7 @@ swift sft \
     --model "$base" --model_type qwen2_5_vl --check_model false \
     --dataset "$data_dir/train.jsonl" --val_dataset "$data_dir/val.jsonl" \
     --strict true --split_dataset_ratio 0 --seed 42 --data_seed 42 --load_from_cache_file true \
-    --tuner_type lora --target_modules all-linear --freeze_vit true --freeze_aligner true \
+    --tuner_type lora --target_modules all-linear --freeze_vit "${ROLE03_FREEZE_VIT:-true}" --freeze_aligner "${ROLE03_FREEZE_ALIGNER:-true}" \
     --lora_rank 16 --lora_alpha 32 --lora_dropout 0.05 \
     --torch_dtype bfloat16 --attn_impl sdpa --gradient_checkpointing true \
     --learning_rate "${ROLE03_LEARNING_RATE:-0.0001}" --warmup_ratio 0.03 --lr_scheduler_type cosine \

@@ -7,7 +7,8 @@ import sys
 root = Path(sys.argv[1])
 scores = {}
 manifests = []
-for arm in ("dev-original", "dev-candidate"):
+arms = ["dev-original", "dev-candidate", *sys.argv[2:]]
+for arm in arms:
     run = root / arm
     protocol = json.loads((run / "protocol.json").read_text())
     completed = json.loads((run / "completion.json").read_text())
