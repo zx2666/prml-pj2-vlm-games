@@ -31,3 +31,25 @@ python training/select_refinement.py "$exp" > "$exp/frozen.json"
 ```
 
 如果候选获选，使用 `python evaluate.py --model "$exp/candidate/model" --output-dir "$exp" --run-name official-frozen` 完成三个游戏的完整评测。如果原模型获选，沿用其已经完成的同协议官方成绩。研究分支保留新旧模型的比较记录。
+
+## 棋盘视觉候选与研究依据
+
+在查看本轮任何官方成绩之前加入第三个候选，并继续按照同一域内平均准确率选模。新候选从相同的原模型出发，LoRA 同时作用于视觉、图像与语言之间的投影以及语言模块。课程的测试提示、图片和解码规则沿用官方实现。
+
+- GridProbe（2026 年 11 月）用感知、定位和状态追踪区分读盘与规划瓶颈，并观察到视觉读盘训练在特定模型上的跨游戏迁移。本候选借鉴它的读盘监督，采用联合 LoRA；论文的迁移结果来自另一套任务。[论文](https://arxiv.org/abs/2611.34152)
+- Park 等研究了图像和文本网格之间的转换与从简单题到难题的泛化。本候选在训练阶段让模型从图片输出指定行、邻格和完整网格，推理仍只读取原始输入。[论文](https://arxiv.org/abs/2501.02669)
+- Game-RL（ICLR 2026）研究了用可验证的游戏反馈训练多模态推理。此处使用状态生成可核验的标签，训练算法为监督微调。本次没有使用该工作的外部数据或模型权重。[项目页](https://iclr26-game-rl.github.io/)
+
+使用已审计的新增训练棋盘生成 4248 道视觉读盘题，与固定随机种子抽出的 5898 道原精炼训练问答混合，共 10146 道。每个棋盘生成一题行读取、一题玩家相邻四格，以及一题整盘转写或玩家定位。定位题明确给出坐标顺序和起始下标。合成源只有 Sokoban 和 Maze。两组训练的样本量与更新参数有别，因此比较属于整套方案比较。
+
+```bash
+python training/board_readout.py "$data" "$exp/sft" "$exp/readout-sft"
+export ROLE03_INITIAL_MODEL="$HOME/prml-pj/role03-runs/full/model"
+export ROLE03_FREEZE_VIT=false ROLE03_FREEZE_ALIGNER=false ROLE03_LEARNING_RATE=0.00003
+sbatch -p train -t 05:00:00 -o "$exp/readout-train-%j.log" training/role03.sbatch "$exp/readout-sft" full "$exp/readout"
+# 训练完成后在课程 GPU 的评测环境执行
+python evaluate.py --model "$exp/readout/model" --games sokoban maze --data-dir "$exp/dev" --output-dir "$exp" --run-name dev-readout
+python training/select_refinement.py "$exp" dev-readout > "$exp/frozen.json"
+```
+
+按上一步 `frozen.json` 的 `model` 字段评测获选模型。不依据 Snake 得分更改候选模型、训练数据或参数。
