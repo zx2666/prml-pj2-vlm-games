@@ -2,8 +2,6 @@
 #SBATCH --job-name=prml03-readout
 #SBATCH --gres=gpu:1
 #SBATCH --time=07:00:00
-#SBATCH --cpus=12
-#SBATCH --mem=45996M
 
 set -euo pipefail
 p=$HOME/prml-pj
