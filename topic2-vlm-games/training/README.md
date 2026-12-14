@@ -58,3 +58,15 @@ squeue -j "$job"
 - `full/data-audit.json`、`full/environment.txt`、`full/train.log` 和 `full/export.log`：数据版本、环境、训练及导出记录。
 
 04 用定版的 `full/model/` 和课程 `evaluate.py` 进行正式测试。03 的训练和选模只依赖自行划出的域内训练与验证数据。
+
+## 04 可直接使用的定版模型（2026-12-14）
+
+在课程账号 g36 中，将评测程序的模型路径设为：
+
+```text
+/home/g36/prml-pj/role03-runs/full/model
+```
+
+试跑 12547 每种游戏各取 8 条训练和 8 条验证问答，完成 2 次更新和合并导出检查。全量数据预先转换，正式训练在试跑成功后启动。正式作业 12548 使用上述合并数据，运行 1 小时 44 分 31 秒，成功完成一轮。域内验证选中第 1350 步，验证损失为 0.00765351。两份合并权重均通过检查。
+
+服务器的 `/home/g36/prml-pj/role03-runs/full/` 保存了 `selection.json`、`data-audit.json`、`environment.txt`、`train.log` 和 `export.log`。训练代码版本为 `e07df6b`，训练参数见同目录的 `role03.sbatch`，复现步骤见上文，报告方法小节见 `method.tex`。本轮使用生成器分析（如有）加答案的监督方式。答案单独监督的对照和 02 的 H1/H2 均未运行，官方测试准确率由 04 另行评测。
