@@ -1,0 +1,19 @@
+% Completed course run 12548.
+\subsection{Supervised fine-tuning}
+
+We initialize from the course-provided Qwen2.5-VL-3B-Instruct checkpoint.
+Each example pairs one rendered board with one question.
+The target contains the generator's analysis when available, followed by the reference answer as a JSON object.
+For Sokoban, we use 5{,}933 training questions and 653 development questions.
+For Maze, we use 4{,}860 training questions and 540 development questions.
+We preserve the board-level splits and verify that no complete board state is shared between training and development or appears in the official in-domain test set.
+Snake and similar games are excluded from training and model selection.
+
+The training run used bf16 training and rank-16 LoRA on the language-model linear layers, with scaling parameter 32 and dropout 0.05.
+We freeze the vision encoder and the multimodal projector.
+We use one epoch, a learning rate of $10^{-4}$, cosine decay with 3\% warmup, and an effective batch size of eight examples.
+We select the checkpoint with the lowest validation loss on the combined in-domain development sets.
+We merge the selected adapter into the base weights and export a complete Hugging Face model.
+The frozen export is the input to the separate official evaluation.
+
+Before full training, we validated the pipeline with eight training and eight development questions from each game and two optimizer updates. The full run completed 1,350 optimizer updates on one course GPU. The selected checkpoint was step 1,350, with a combined in-domain development loss of 0.00765351. We verified updated LoRA weights and exported two merged weight shards.
