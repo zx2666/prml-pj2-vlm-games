@@ -70,3 +70,28 @@ squeue -j "$job"
 试跑 12547 每种游戏各取 8 条训练和 8 条验证问答，完成 2 次更新和合并导出检查。全量数据预先转换，正式训练在试跑成功后启动。正式作业 12548 使用上述合并数据，运行 1 小时 44 分 31 秒，成功完成一轮。域内验证选中第 1350 步，验证损失为 0.00765351。两份合并权重均通过检查。
 
 服务器的 `/home/g36/prml-pj/role03-runs/full/` 保存了 `selection.json`、`data-audit.json`、`environment.txt`、`train.log` 和 `export.log`。训练代码版本为 `e07df6b`，训练参数见同目录的 `role03.sbatch`，复现步骤见上文，报告方法小节见 `method.tex`。本轮使用生成器分析（如有）加答案的监督方式。答案单独监督的对照和 02 的 H1/H2 均未运行，官方测试准确率由 04 另行评测。
+
+## 监督方式对照
+
+这项对照研究同一图像和问题下，训练目标中加入程序推理过程是否改善最终答案准确率。它单独检验监督文本的作用。02 原文的 H1 涉及题型，H2 涉及图像与文本网格配对，属于另外两个实验。
+
+固定正式训练的数据版本、划分、顺序、初始化模型、LoRA 配置、种子和更新步数。用下列命令生成只含 JSON 答案的训练目标，随后仍使用上文的单卡一轮训练脚本。两臂按各自的域内验证损失选 checkpoint。生成目标的 token 数随干预改变，两臂损失的数值不能直接说明哪个模型答题更准确。
+
+```bash
+python training/prepare.py --sokoban "$data/sokoban-v1" --maze "$data/maze-train" \
+  --supervision answer --output "$data/answer-only"
+sbatch -p train -t 04:00:00 -o "$runs/answer-%j.log" \
+  training/role03.sbatch "$data/answer-only" full "$runs/answer-only"
+```
+
+04 已接收的主模型在比较前锁定。使用单独的评测环境及课程的 `requirements-eval.txt`，从选题目录运行以下命令。三个模型均使用课程默认的相同提示词、温度 0、生成上限 4096 和官方规则评分；Snake 分数只用于终局分析。
+
+```bash
+results="$HOME/prml-pj/supervision-study"
+python evaluate.py --model /shared/models/Qwen2.5-VL-3B-Instruct --run-name baseline --output-dir "$results"
+python evaluate.py --model "$runs/full/model" --run-name reasoning --output-dir "$results"
+python evaluate.py --model "$runs/answer-only/model" --run-name answer-only --output-dir "$results"
+python training/compare_supervision.py "$results"
+```
+
+以每个游戏的完整准确率比较训练前后变化，报告两种监督方式准确率之差（百分点）及逐题胜负数，并给出 Snake 的探索性配对精确 McNemar 检验。同一棋盘可能有多道题，题目级检验未校正棋盘聚类。本实验仅使用一个训练种子。
