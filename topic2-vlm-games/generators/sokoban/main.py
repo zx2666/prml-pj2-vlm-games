@@ -206,7 +206,12 @@ if __name__ == "__main__":
     parser.add_argument("--boards", type=int, default=3)
     parser.add_argument("--output", default="sokoban_dataset")
     parser.add_argument("--exclude-states", type=Path, default=DEFAULT_EXCLUSIONS)
+    parser.add_argument("--seed", type=int, help="Seed Python and NumPy before generating boards")
     args = parser.parse_args()
+    if args.seed is not None:
+        import numpy as np
+        random.seed(args.seed)
+        np.random.seed(args.seed)
     if args.boards < 1:
         parser.error("--boards must be positive")
     dataset = generate_dataset(args.boards, args.output, args.exclude_states)

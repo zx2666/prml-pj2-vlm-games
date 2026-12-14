@@ -12,7 +12,7 @@ fi
 
 data_dir=$(realpath "$1")
 run_dir=$(realpath -m "$3")
-base=/shared/models/Qwen2.5-VL-3B-Instruct
+base=${ROLE03_INITIAL_MODEL:-/shared/models/Qwen2.5-VL-3B-Instruct}
 topic=$(pwd -P)
 test -f "$topic/training/verify_export.py"
 test -f "$base/config.json"
@@ -58,7 +58,7 @@ swift sft \
     --tuner_type lora --target_modules all-linear --freeze_vit true --freeze_aligner true \
     --lora_rank 16 --lora_alpha 32 --lora_dropout 0.05 \
     --torch_dtype bfloat16 --attn_impl sdpa --gradient_checkpointing true \
-    --learning_rate 0.0001 --warmup_ratio 0.03 --lr_scheduler_type cosine \
+    --learning_rate "${ROLE03_LEARNING_RATE:-0.0001}" --warmup_ratio 0.03 --lr_scheduler_type cosine \
     --per_device_train_batch_size 1 --per_device_eval_batch_size 1 \
     --dataloader_num_workers 0 --dataloader_persistent_workers false \
     --gradient_accumulation_steps "$accumulation" --max_length 4096 \
