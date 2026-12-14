@@ -85,9 +85,9 @@ def board_questions(game, state, rng):
         ("State Prediction", f"Where will the player end after these attempted moves in order: {', '.join(move_sequence)}?", str(end)),
     ]
     if game == "maze":
-        interior_wall = (grid[1][1] == 1)
-        goal = targets[0] if rng.random() < 0.72 else (1, 1)
-        distance = -1 if goal == (1, 1) and interior_wall else shortest(grid, player, goal)
+        alternate_goals = [(r, c) for r in range(1, len(grid) - 1) for c in range(1, len(grid[r]) - 1)]
+        goal = targets[0] if rng.random() < 0.72 else rng.choice(alternate_goals)
+        distance = -1 if grid[goal[0]][goal[1]] == 1 else shortest(grid, player, goal)
         questions.append(("Strategy Optimization", f"What is the fewest moves needed to reach {goal} from the player? Give -1 if unreachable.", distance))
     else:
         questions.append(("State Prediction", f"After these attempted moves in order: {', '.join(move_sequence)}, how many boxes are on target cells?", len(moved_boxes.intersection(targets))))
