@@ -8,9 +8,12 @@ import sys
 
 def main():
     root = Path(sys.argv[1])
+    arms = tuple(sys.argv[2:]) or ("dev-answer-only", "dev-candidate")
+    if len(arms) != 2:
+        raise SystemExit("Provide exactly two dev arm names: baseline candidate")
     scores = {}
     manifests = []
-    for arm in ("dev-answer-only", "dev-candidate"):
+    for arm in arms:
         run = root / arm
         protocol = json.loads((run / "protocol.json").read_text(encoding="utf-8"))
         completed = json.loads((run / "completion.json").read_text(encoding="utf-8"))
@@ -31,10 +34,7 @@ def main():
         }
     if len(set(manifests)) != 1:
         raise SystemExit("The two validation manifests differ")
-    winner = max(
-        ("dev-answer-only", "dev-candidate"),
-        key=lambda arm: scores[arm]["macro_accuracy"],
-    )
+    winner = max(arms, key=lambda arm: scores[arm]["macro_accuracy"])
     print(
         json.dumps(
             {
@@ -42,7 +42,7 @@ def main():
                 "model": scores[winner]["model"],
                 "dev_manifest_sha256": manifests[0],
                 "scores": scores,
-                "rule": "higher mean per-game dev accuracy; ties keep the answer-only sibling",
+                "rule": "higher mean per-game dev accuracy; ties keep the first-listed arm",
             },
             indent=2,
         )

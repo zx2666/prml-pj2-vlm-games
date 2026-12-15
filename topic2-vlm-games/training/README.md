@@ -74,3 +74,5 @@ squeue -j "$job"
 ## 静态网格读出实验（分支 `role03/grid-readout`）
 
 在仅答案监督之上加入静态彩色网格读出问答，检验感知类监督对未见游戏的零样本迁移，设计、数据构成、预注册选模规则与复现命令见 [readout.md](readout.md)。训练与选模只用域内验证；官方 Snake 分数仅在冻结后用于分析。
+
+V1 官方结果（2026-12-14）：Sokoban 72.76%、Maze 79.56%、**Snake 31.00%**（155/500），域内验证胜出仅答案臂。逐题型：food_pos 53%、head_pos 46%、which_happen 42%、path 13%、snake_len 1%。V2 受控对照（密集同色计数 + 画风随机化 + 留出画风，见 [readout_v2.md](readout_v2.md) 只改计数监督。
