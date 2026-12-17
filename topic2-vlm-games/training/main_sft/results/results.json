@@ -1,0 +1,161 @@
+{
+  "validation": {
+    "rule": {
+      "parent": "maze-path-count-01/candidate/model",
+      "main_branch": "maze-main-sft-01",
+      "candidate_order": [
+        "answer-200",
+        "compact-200",
+        "answer-400",
+        "compact-400"
+      ],
+      "strict_macro_threshold": 0.766,
+      "selector": "Unmodified Sokoban and Maze validation sets only. Require zero truncations, missing answers and inference errors. Highest unrounded macro accuracy strictly above threshold. Tie follows candidate order. Do not promote if none qualify.",
+      "official": "Only after the in-domain decision is frozen. No test metric can change this decision. Prior releases are retained."
+    },
+    "parent": {
+      "model": "maze-path-count-01/candidate/model",
+      "scores": {
+        "sokoban": {
+          "n": 653,
+          "correct": 469,
+          "truncated": 0,
+          "missing": 0,
+          "max_tokens": 7
+        },
+        "maze": {
+          "n": 540,
+          "correct": 435,
+          "truncated": 5,
+          "missing": 5,
+          "max_tokens": 4096,
+          "turns_correct": 18,
+          "turns_n": 90
+        }
+      },
+      "mean": 0.7618895695082526
+    },
+    "results": {
+      "answer-200": {
+        "model": "maze-main-sft-01/answer/model-200",
+        "scores": {
+          "sokoban": {
+            "n": 653,
+            "correct": 481,
+            "truncated": 0,
+            "missing": 0,
+            "max_tokens": 7
+          },
+          "maze": {
+            "n": 540,
+            "correct": 429,
+            "truncated": 0,
+            "missing": 0,
+            "max_tokens": 8,
+            "turns_correct": 9,
+            "turns_n": 90
+          }
+        },
+        "mean": 0.765522375361579
+      },
+      "compact-200": {
+        "model": "maze-main-sft-01/compact/model-200",
+        "scores": {
+          "sokoban": {
+            "n": 653,
+            "correct": 469,
+            "truncated": 0,
+            "missing": 0,
+            "max_tokens": 19
+          },
+          "maze": {
+            "n": 540,
+            "correct": 431,
+            "truncated": 0,
+            "missing": 0,
+            "max_tokens": 22,
+            "turns_correct": 12,
+            "turns_n": 90
+          }
+        },
+        "mean": 0.7581858658045488
+      },
+      "answer-400": {
+        "model": "maze-main-sft-01/answer/model-400",
+        "scores": {
+          "sokoban": {
+            "n": 653,
+            "correct": 478,
+            "truncated": 0,
+            "missing": 0,
+            "max_tokens": 7
+          },
+          "maze": {
+            "n": 540,
+            "correct": 431,
+            "truncated": 0,
+            "missing": 0,
+            "max_tokens": 8,
+            "turns_correct": 10,
+            "turns_n": 90
+          }
+        },
+        "mean": 0.7650771368612104
+      },
+      "compact-400": {
+        "model": "maze-main-sft-01/compact/model-400",
+        "scores": {
+          "sokoban": {
+            "n": 653,
+            "correct": 477,
+            "truncated": 0,
+            "missing": 0,
+            "max_tokens": 19
+          },
+          "maze": {
+            "n": 540,
+            "correct": 433,
+            "truncated": 0,
+            "missing": 0,
+            "max_tokens": 22,
+            "turns_correct": 13,
+            "turns_n": 90
+          }
+        },
+        "mean": 0.7661632919289887
+      }
+    },
+    "winner": "compact-400",
+    "model": "maze-main-sft-01/compact/model-400"
+  },
+  "official": {
+    "model": "maze-main-sft-01/compact/model-400",
+    "scores": {
+      "sokoban": {
+        "n": 503,
+        "correct": 375,
+        "truncated": 0,
+        "missing": 0,
+        "max_tokens": 18
+      },
+      "maze": {
+        "n": 504,
+        "correct": 402,
+        "truncated": 0,
+        "missing": 0,
+        "max_tokens": 22,
+        "turns_correct": 9,
+        "turns_n": 84
+      },
+      "snake": {
+        "n": 500,
+        "correct": 168,
+        "truncated": 0,
+        "missing": 0,
+        "max_tokens": 13
+      }
+    },
+    "mean": 0.6263819621950835,
+    "domain_mean": 0.7715729432926253
+  }
+}

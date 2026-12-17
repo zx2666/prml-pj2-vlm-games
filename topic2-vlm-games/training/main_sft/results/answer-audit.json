@@ -1,0 +1,28 @@
+{
+  "seed": 120178,
+  "train": 3200,
+  "val": 1193,
+  "game_counts": {
+    "sokoban_q1": 320,
+    "sokoban_q2": 180,
+    "sokoban_q3": 360,
+    "sokoban_q4": 100,
+    "sokoban_q5": 520,
+    "sokoban_q6": 120,
+    "maze_q1": 60,
+    "maze_q2": 60,
+    "maze_q3": 100,
+    "maze_q4": 600,
+    "maze_q5": 400,
+    "maze_q6": 60,
+    "static_replay": 320
+  },
+  "arm": "answer",
+  "limit_per_game": null,
+  "official_state_overlap": 0,
+  "split_overlap": 0,
+  "short_explanations": 0,
+  "train_hash": "79116f3cb39d7af4516150d3dc5a4755c8da65c47b9a934fb8c0fa968611ab17",
+  "val_hash": "8abfa5115dfac80080cb8eebeda2b84c789ff3587dc99e8bd099006070e5cf7e",
+  "source_hash": "420526b7dc85ab81e67ffae53f7b40ef4e19efe439bcdfc711cce8b7403e4674"
+}

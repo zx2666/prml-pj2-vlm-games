@@ -1,0 +1,8 @@
+{
+  "parent": "maze-path-count-01/candidate/model",
+  "main_branch": "maze-main-sft-01",
+  "candidate_order": ["answer-200", "compact-200", "answer-400", "compact-400"],
+  "strict_macro_threshold": 0.766,
+  "selector": "Unmodified Sokoban and Maze validation sets only. Require zero truncations, missing answers and inference errors. Highest unrounded macro accuracy strictly above threshold. Tie follows candidate order. Do not promote if none qualify.",
+  "official": "Only after the in-domain decision is frozen. No test metric can change this decision. Prior releases are retained."
+}
