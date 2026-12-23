@@ -1,0 +1,23 @@
+\subsection{Transfer to an unseen game}\label{r04:transfer}
+Following the category-level analysis of \citet{xie2026play}, we examine the five Snake tasks separately. Each has 100 distinct boards. We group the two tasks that ask for the coordinates of a single marked cell and compare them with the remaining three. This grouping is exploratory.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.86\linewidth]{figures/paired.pdf}
+\caption{Snake accuracy and paired changes. Blue bars on the right count corrections and orange bars count regressions. Action asks for the outcome of a given sequence.}\label{r04:paired}
+\end{figure}
+
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item \textbf{Localization accounts for 96 of 99 net gains.} Across head and food questions, Compact corrects 101 errors and loses five correct answers. In case C it fixes the row while preserving the column. In D it loses a correct column. Of 87 localization errors, 74 retain exactly one correct coordinate.
+\item \textbf{The task mix determines the size of the gain.} Localization improves by 48 points. The remaining tasks gain one point in aggregate (95\% CI $-1.7$ to $4.0$). The observed mix yields $0.4(48)+0.6(1)=19.8$ points. A benchmark with fewer coordinate questions would show a smaller gain at the same per-task accuracies.
+\item \textbf{The contrast persists across grid sizes.} Both localization tasks improve at every width. Even on the smallest boards, action accuracy stays flat and neither model counts a snake exactly. Length and coordinates both require free responses, limiting an explanation based on answer format alone.
+\end{enumerate}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.86\linewidth]{figures/grid_action.pdf}
+\caption{Left shows gains by width (26--41 boards per cell). Right shows Compact-400's action counts. Rows denote true outcomes. Edge means leaving the board, Body means self-collision and None means no terminal event.}\label{r04:grid}
+\end{figure}
+
+\noindent\textbf{Some errors require just one move to diagnose.} Compact never predicts a boundary crossing. On 13 boards the very first move exits the grid. It misses all 13. In H the head starts on the bottom row and moves down. Base correctly predicts an exit, whereas Compact predicts self-collision. Later moves never occur, so difficulty tracking a long sequence cannot explain this error.

@@ -1,0 +1,29 @@
+\section{Paired checks and scope}\label{r04:checks}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.70\linewidth]{figures/performance.pdf}
+\caption{Turn questions are one sixth of Maze but account for 74 of 101 Compact-400 errors.}\label{r04:performance}
+\end{figure}
+
+\noindent\textbf{Selecting a route and counting its turns come apart.} Motivated by spatial consistency tests \citep{zhang2025comfort}, we pair both prompts on each of 84 mazes. Compact selects every route correctly. Of the 70 boards where it corrects Base's route, only eight also gain a correct turn count. On 58 boards both counts are wrong (case E), and on four the count regresses.
+
+\noindent\textbf{Two checks narrow the interpretation.} The correct route is always one move shorter than each distractor. This cue alone solves all 84 without an image. Whether Compact uses it remains open. Counting direction changes in these routes recovers all turn targets. On the separate turn prompts Compact performs all 84 subtractions correctly but starts with the right segment count only ten times. Equal-length distractors would test reliance on the cue.
+
+\begin{table}[!htbp]
+\centering
+\caption{Snake gains by task group. The final row subtracts the second gain from the first.}\label{r04:contrast}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Group & Base & Compact-400 & Change (pp) & 95\% CI (pp)\\
+\midrule
+Head and food & 17/200 & 113/200 & +48.0 & [40.5, 55.5]\\
+Length, action and path & 52/300 & 55/300 & +1.0 & [$-1.7$, 4.0]\\
+Difference in gains & --- & --- & +47.0 & [39.0, 55.0]\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\noindent\textbf{Uncertainty.} We resample boards with replacement (seed 42, percentile intervals), retaining paired predictions and all questions per board. Table~\ref{r04:main} uses 2,000 replicates of 126, 84 and 500 boards respectively. Table~\ref{r04:contrast} uses 10,000 replicates of 100 boards per Snake task. These intervals describe board sampling for fixed checkpoints.
+
+\noindent\textbf{Scope.} All 30 missing Base answers are in Sokoban, including 25 truncations. Compact answers 11 of these 30 correctly. Job 21511 took 9 min 33 s on one RTX 4090 D. Totals of 347 and 946 differ slightly from earlier totals of 344 and 945 for reasons unknown. Earlier development saw test results. Only ID validation ranked the final four candidates. One seed and one held-out game limit broader claims.

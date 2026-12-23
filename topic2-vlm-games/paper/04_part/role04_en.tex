@@ -1,88 +1,39 @@
-\section{Experimental setup}
-
-\noindent \textbf{Tasks and metrics.} Each item pairs a game screenshot with a question and optional choices. We average accuracies on Sokoban (503 items) and Maze (504) equally for the in-domain (ID) score. Snake (500) measures transfer to a held-out game. Pooled accuracy weights all questions equally.
-
-\noindent \textbf{Comparisons and scoring.} We compare Qwen2.5-VL-3B-Instruct (Base), the checkpoint before continuation (Parent), and Compact-400. We retain the course prompt and strict scorer, use zero temperature and a 4,096-token limit, and count missing answers as errors. Only ID validation scores inform the last selection.
-
-\noindent \textbf{Validation design.} Continuation uses 1,600 Sokoban, 1,280 Maze and 320 static examples. Neither branch trains on Snake. We retain both branches at steps 200 and 400. Archived runs support item-level diagnostics.
-
-For the historical Base--Balanced comparison, resampling 500 paired boards with replacement 2,000 times (seed 42) gives a 95\% percentile interval of 14.4 to 21.8 points for the 18.0-point gain. This captures sampling variation for fixed models.
-
-\section{Results and analysis}
-
-\subsection{Transfer and remaining errors}
+\section{Experiments and results}\label{r04:exp}
+\noindent\textbf{Evaluation.} Qwen2.5-VL-3B-Instruct (Base) and merged Compact-400 answer the same 1,507 single-turn questions using course prompts and greedy decoding (temperature 0, seed 0, 4,096-token limit). Strict scoring counts missing answers as errors. We average Sokoban and Maze for in-domain (ID) accuracy, hold out Snake and pool by question.
 
 \begin{table}[!htbp]
 \centering
-\caption{Strict test accuracy (\%). ID weights the two familiar games equally. Pooled weights individual items equally.}\label{r04:main}
+\caption{Strict accuracy (\%) and paired changes. Intervals resample boards (Appendix~\ref{r04:checks}).}\label{r04:main}
 \small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \toprule
-Model & Sokoban & Maze & ID & Snake & Pooled \\
+Game & Items & Base & Compact-400 & $\Delta$ (pp) & 95\% CI (pp) & Gains / losses \\
 \midrule
-Base & 19.68 & 34.92 & 27.30 & 13.80 & 22.83 \\
-Parent & 74.55 & 78.77 & 76.66 & 33.60 & 62.38 \\
-\textbf{Compact-400} & \textbf{74.55} & \textbf{79.76} & \textbf{77.16} & \textbf{33.60} & \textbf{62.71} \\
+Sokoban & 503 & 20.48 & 74.55 & +54.08 & [50.00, 58.63] & 289 / 17 \\
+Maze & 504 & 34.72 & 79.96 & +45.24 & [41.87, 48.41] & 238 / 10 \\
+Snake (OOD) & 500 & 13.80 & 33.60 & +19.80 & [16.00, 23.80] & 112 / 13 \\
+\midrule
+Pooled & 1,507 & 23.03 & 62.77 & +39.75 & --- & 639 / 40 \\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-\noindent$\bullet$\enspace \textbf{Accuracy rises on all three games.} Snake contributes 99 of the 601 additional correct answers over Base. The ID advantage over Snake grows from 13.50 to 43.56 percentage points because accuracy rises faster on the familiar games.
+\subsection{Gains across games}
+\begin{enumerate}
+\setlength{\itemsep}{0pt}
+\item \textbf{Both domains improve, and the gap widens.} ID accuracy rises from 27.60\% to 77.26\%. Compact corrects 72\% of Base errors in each ID game but only 26\% on Snake. The ID advantage over Snake grows from 13.80 to 43.66 percentage points.
+\item \textbf{Most gains involve two extracted answers.} These pairs yield 588 of 599 net gains. In case A, Compact corrects the endpoint after blocked moves. In F, Base runs out of tokens, leaving its intended answer unknown (Appendix~\ref{r04:cases}).
+\end{enumerate}
 
-\noindent$\bullet$\enspace \textbf{Maze accounts for the entire net gain during continuation.} Five additional Maze answers are correct. Both other totals stay fixed, so the net Snake gain predates the last training stage.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.68\linewidth]{figures/trajectory.pdf}
+\caption{ID validation. Both branches start at the same checkpoint. Lines join measured steps.}\label{r04:trajectory}
+\end{figure}
 
-\noindent$\bullet$\enspace \textbf{Turn counting dominates residual Maze errors.} Compact-400 solves 9 of 84 turn questions and 393 of 420 others. Turns account for 73.5\% of the errors despite complete answer extraction.
+\noindent\textbf{Model selection.} Both branches use the same 3,200 examples, order and seed. Answer uses final answers alone. Compact adds one calculation line on 600 turn and 520 distance examples. On 653 Sokoban and 540 Maze validation items, Answer leads at step 200. Only Compact-400 clears 76.60\% at selection (76.6163\%) with no errors, truncations or missing outputs. The parent already scored 33.60\% on Snake, so the comparison with Base measures the full training pipeline.
 
 \ifdefined\RoleFourPreview\clearpage\fi
-
-\subsection{Short calculations and training duration}
-
-\noindent \textbf{Matched comparison.} Both branches share Parent, language-side LoRA settings, the seed and the order of 3,200 examples. Answer uses answer-only targets. Compact adds one line of calculation to 600 turn and 520 Sokoban Manhattan-distance targets. Validation covers 653 Sokoban and 540 Maze items.
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=.82\linewidth]{figures/trajectory.pdf}
-\caption{ID validation mean and correct turn counts. Step zero is the common parent. The dotted line marks the 76.60\% cutoff. Lines connect evaluated checkpoints only.}\label{r04:trajectory}
-\end{figure}
-
-\noindent$\bullet$\enspace \textbf{The ranking reverses (Figure~\ref{r04:trajectory}).} Answer leads by 0.734 percentage points at step 200. Compact then gains eight Sokoban and two Maze answers, finishing 0.109 points ahead at step 400.
-
-\noindent$\bullet$\enspace \textbf{The ID mean masks a loss on turns.} Compact solves three more turn questions than Answer at each checkpoint, yet finishes five below Parent. Its advantage over Answer reflects a smaller loss relative to the shared starting point.
-
-\subsection{Item-level transfer in archived runs}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=.82\linewidth]{figures/paired.pdf}
-\caption{Base versus Balanced on 100 items per task. Negative bars count regressions and positive bars count corrections on the same questions.}\label{r04:paired}
-\end{figure}
-
-\noindent$\bullet$\enspace \textbf{Localization contributes nine tenths of the net gain (Figure~\ref{r04:paired}).} Balanced corrects 98 errors and introduces eight. Head and food localization contribute 35 and 46 net successes, respectively, accounting for 81 of 90.
-
-\noindent$\bullet$\enspace \textbf{A constant answer explains all shortest-path credit.} Both models return $-1$ on all 100 questions, matching 13 unreachable boards and missing all 87 reachable ones. This finding applies to the archived pair.
-
+\input{transfer04}
 \ifdefined\RoleFourPreview\clearpage\fi
-
-\section{Discussion}
-
-\noindent \textbf{Selection is sensitive to a single validation item.} Eligibility requires an ID mean strictly above 76.60\% and zero truncations, missing answers and inference errors. Compact-400 alone qualifies, clearing the threshold by 0.0163 percentage points. One fewer correct Maze answer would lower the mean by 0.0926 points and reverse eligibility. The rule resolves the submission decision, while the stability of this ranking across seeds remains open.
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=.82\linewidth]{figures/performance.pdf}
-\caption{Test accuracy by game and composition of Maze. The stacked bars separate all Maze questions from the subset missed by Compact-400.}\label{r04:performance}
-\end{figure}
-
-\noindent \textbf{Task and response format coincide in Maze.} Every turn item requires a free response, while all remaining questions offer choices. Options allow elimination of implausible values. A free response requires the model to produce a number independently. The gap in Figure~\ref{r04:performance} thus combines path reading, counting and access to answer cues.
-
-A follow-up on held-out validation mazes could cross access to a sequence of directions with access to answer choices while keeping each path fixed. Gains from directions under both formats would implicate path reading. Gains confined to multiple choice would warrant checking distractor difficulty and the distribution of candidate numbers.
-
-\noindent \textbf{Localization and reachability require separate checks.} Head and food positions specify endpoints. Connecting them requires identifying blocked and traversable cells. The current tasks use different boards, so the data cannot establish that a model localized both endpoints on a particular board before failing to plan.
-
-We would ask for endpoints, reachability and distance on each board, then repeat the latter tasks with true coordinates supplied. Persistent rejection of short paths with known endpoints would motivate an audit of obstacle representation and search. Board 9 in Appendix~\ref{app:r04A} illustrates a manually verifiable case.
-
-\noindent \textbf{Scope of inference.} Earlier development used test feedback. The final selection followed a fixed rule with one seed and one held-out game. Historical runs differ in initialization and training data. Only aggregate Snake scores are available for the submission, leaving the distribution of its nine additional correct answers over Balanced unresolved.
-
-\section{Conclusion}
-
-Compact-400 solves 945 of 1,507 items, yielding 62.71\% pooled accuracy and a three-game mean of 62.64\%. The transfer gain coexists with substantial gaps across tasks in earlier runs. Distance accuracy on reachable boards would directly test whether planning improved in the submitted model.
+\input{discussion04}

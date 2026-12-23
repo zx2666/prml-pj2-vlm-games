@@ -1,0 +1,34 @@
+\section{Discussion}\label{r04:discussion}
+\subsection{Which answers depend on the individual board?}
+A model can improve by changing its most frequent answer. To measure how much this explains, we randomly reassign predictions within each task and grid size. For $n$ items, the expected number of hits is $\sum_{i,j}\mathbf{1}[\hat y_i=y_j]/n$. We sum over sizes. Reassignment preserves answer frequencies and breaks the link to each example, including its instructions.
+
+\begin{table}[!htbp]
+\centering
+\caption{Hits per 100 Snake items. Shuffled rows give exact expectations. Normalizing coordinate punctuation preserves every official correctness label.}\label{r04:shuffle}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+ & Head & Food & Length & Action & Path \\
+\midrule
+Base, observed & 13 & 4 & 1 & 38 & 13 \\
+Base, shuffled & 1.64 & 0.59 & 3.20 & 35.38 & 13.00 \\
+Compact-400, observed & \textbf{53} & \textbf{60} & 5 & 37 & 13 \\
+Compact-400, shuffled & 3.19 & 3.53 & 8.39 & 39.08 & 13.00 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\noindent\textbf{Location predictions track individual boards.} Compact's 113 correct coordinates fall to 6.71 in expectation after reassignment. A shared row--column convention offers a plausible explanation for transfer. These comparisons cannot identify which training examples produced the gain.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.76\linewidth]{figures/length.pdf}
+\caption{Snake length. The most frequent guess shifts from 5 to 10, the lower end of the true range. Right shows mean absolute error at each true length.}\label{r04:length}
+\end{figure}
+
+\noindent\textbf{A better default explains much of the apparent counting gain.} Mean absolute error falls by 3.74 cells. Reassignment preserves 3.56 cells of that decrease. In G both models give their respective modal answers for a 20-cell snake. The error shrinks even though the guesses are typical of each model. On path questions both models always predict $-1$, missing every reachable board, including the three-step route in B.
+
+\noindent\textbf{Action accuracy is sensitive to the label distribution.} Compact chooses self-collision 82 times. Of its 37 hits, 35 come from this label. Always choosing it would score 45 on these same 100 items. This post hoc comparison shows how little the aggregate score tells us about applying the rules.
+
+\section{Conclusion and limitations}
+Localization shows the clearest transfer. Each Snake board has one question, so we cannot test whether correct localization supports action prediction on that board. Drawing on controlled visual simulation studies \citep{li2026stare}, we propose asking for both the head and first move on fresh boards, then supplying the true start. Persistent errors would motivate scoring the next cell and the event label separately.

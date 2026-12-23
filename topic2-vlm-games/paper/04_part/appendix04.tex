@@ -1,73 +1,44 @@
-\section{Paired Snake cases}\label{app:r04A}
-
-We defined four diagnostic categories after inspecting the archived results and selected the smallest numeric board ID satisfying each rule. These examples illustrate behavior. We use the full 500 paired records to estimate frequencies.
+\section{Behavior on individual boards}\label{r04:cases}
+We take the first unused board by number per category. A--F follow the original script. G and H illustrate patterns identified after scoring. Coordinates are zero-based (row, column).
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=1\linewidth]{figures/boards.pdf}
-\caption{Original test boards. Yellow marks the head, red the food and blue the body. Coordinates index rows and columns from zero.}\label{r04:boards}
+\includegraphics[width=.90\linewidth]{figures/snake_cases.pdf}
+\caption{Snake. Yellow marks the head, blue the body and red the food. C and D isolate one coordinate, G a count and B a short route.}\label{r04:cases1}
 \end{figure}
+
+\noindent\textbf{C and D. Localization gain and loss.} In C, Compact changes the head from $(5,6)$ to $(1,6)$, correcting the row. In D it changes $(1,5)$ to $(1,1)$, losing the correct column. The scorer accepted Base's extra brackets. The loss reflects a different location.
+
+\noindent\textbf{G. Smaller error, incorrect count.} Rows 0--4 contain 2, 3, 5, 5 and 5 occupied cells including the head. The error falls from 15 to 10 cells. Neither prediction accounts for all 20 cells.
+
+\noindent\textbf{B. A reachable target.} From $(6,2)$, two steps right and one down reach $(7,4)$ without crossing the body. Three steps attain the Manhattan lower bound, refuting both answers of $-1$.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.90\linewidth]{figures/state_cases.pdf}
+\caption{H tests a single boundary decision. E links two independent prompts. A and F distinguish a change in the chosen answer from recovery after truncation.}\label{r04:cases2}
+\end{figure}
+
+\noindent\textbf{H. Immediate exit.} Down from $(4,2)$ on a $5\times5$ board reaches row 5. Base predicts exit and Compact predicts self-collision, the sole regression in 13 immediate exits.
+
+\noindent\textbf{E. Correct route, incorrect turns.} Compact changes route A to the correct D. Three right moves followed by four down form two straight segments. Asked separately, it writes $4-1=3$. The subtraction is valid, but the segment count is already wrong.
+
+\noindent\textbf{A and F. Two recoveries.} In A, up and down cancel at $(5,6)$. The wall blocks both right moves and another right after two steps up. Left reaches $(3,5)$, option 7. In F the box moves independently. From $(2,1)$, right, left, left, down, left reaches $(3,1)$, option 4. Base was truncated.
 
 \begin{table}[!htbp]
 \centering
-\caption{Paired responses and targets. Coordinate punctuation is normalized for display.}\label{r04:cases}
+\caption{Answers and targets. A and F use option indices. A dash marks a missing answer.}\label{r04:casesTable}
 \small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
 \toprule
-Class & Board & Base & Balanced & Target \\
+Case & C & D & G & B & H & E (turns) & A & F \\
 \midrule
-Food & 3 & (4, 8) & (4, 4) & (4, 4) \\
-Head & 130 & (1, 5) & (1, 1) & (1, 5) \\
-Length & 22 & 5 & 10 & 20 \\
-Path & 9 & -1 & -1 & 3 \\
+Base & (5,6) & (1,5) & 5 & $-1$ & Edge & 4 & 4 & --- \\
+Compact-400 & (1,6) & (1,1) & 10 & $-1$ & Body & 3 & 7 & 4 \\
+Target & (1,6) & (1,5) & 20 & 3 & Edge & 1 & 7 & 4 \\
 \bottomrule
 \end{tabular*}
 \end{table}
-
-\noindent \textbf{(a) Corrected food location, board 3.} We select a wrong-to-right food prediction. Both models identify row 4. Balanced changes column 8 to 4, matching the red cell. A single coordinate accounts for the correction.
-
-\noindent \textbf{(b) Head regression, board 130.} We select a right-to-wrong head prediction to contrast with (a). The yellow head is at row 1, column 5. Balanced preserves the row but moves the column to 1. Aggregate localization gains include individual regressions.
-
-\noindent \textbf{(c) Smaller error without a hit, board 22.} Both answers must be wrong and the absolute error must fall. The snake occupies 20 cells including the head. Error falls from 15 to 10 cells, yet each prediction equals its model's most frequent answer. Absolute error and exact counting reward different outcomes here.
-
-\noindent \textbf{(d) False unreachability, board 9.} We require a reachable target rejected by both models. Moving right, right and down from (6, 2) reaches (7, 4). The Manhattan lower bound is three, so this route is shortest. The explicit route rules out an unreachable goal.
 
 \ifdefined\RoleFourPreview\clearpage\fi
-
-\section{Historical diagnostics and checks}\label{app:r04B}
-
-\subsection{Missing answers and task differences}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=.82\linewidth]{figures/supervision.pdf}
-\caption{Extraction failures and accuracy by supervision format. Each task contains 100 items. Missing answers count as errors.}\label{r04:supervision}
-\end{figure}
-
-\noindent$\bullet$\enspace \textbf{Missing answers and accuracy gaps concentrate on different tasks.} Path questions account for 82 of 133 missing Reasoning answers, yet Answer-only gains just four correct paths. Head localization has one missing answer and a gap of 22.
-
-\noindent$\bullet$\enspace \textbf{The gap persists on extractable answers.} On 367 jointly extractable responses, Answer-only solves 18 more items than Reasoning, accounting for two thirds of the net gap of 27. This comparison conditions on model outputs.
-
-\subsection{Permutation check for snake length}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=.82\linewidth]{figures/length.pdf}
-\caption{Prediction and target frequencies, and mean absolute error by true length. Group sizes vary across lengths.}\label{r04:length}
-\end{figure}
-
-\begin{table}[!htbp]
-\centering
-\caption{Observed and expected results on 100 items. MAE is measured in cells. Hits count exact answers.}\label{r04:perm}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
-\toprule
-Model & MAE & Permuted MAE & Hits & Permuted hits \\
-\midrule
-Base & 9.370 & 9.378 & 1 & 2.45 \\
-Balanced & 6.270 & 6.325 & 5 & 8.20 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-
-We pair every prediction with every target. The mean absolute difference over 10,000 pairs equals the expectation under uniform permutation. The expected gap of 3.05 cells approaches the observed 3.10. Marginal answer frequencies reproduce most of this difference even after breaking board correspondence.
+\input{checks04}
