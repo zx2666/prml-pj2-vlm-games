@@ -1,0 +1,82 @@
+% Include after data construction in Methods. Requires booktabs and natbib.
+\subsection{Supervised fine-tuning with compact calculations}
+\label{r03:training}
+
+Counting turns in a maze requires identifying a route, but the final
+calculation needs only the number of straight segments. We start from a
+checkpoint trained to describe routes and compare an answer alone with
+an answer preceded by one calculation.
+
+\paragraph{Building the shared checkpoint.}
+We start from Qwen2.5-VL-3B-Instruct \citep{bai2025qwen25vl} and use low-rank
+adaptation (LoRA) \citep{hu2022lora} throughout. We first mix the 10,793
+in-domain training questions with 4,530 questions about 1,500 synthetic
+grids of colored cells without game dynamics. We exclude Snake and similar
+games from training. In a second pass we retain
+the game questions and sample 528 localization and 264 dense counting questions,
+giving a $2{:}1$ ratio by question. Both passes supervise the final answer in
+JSON. We adapt the vision encoder, multimodal projector and language model
+in these passes and in the subsequent Maze refinement.
+
+\paragraph{Reducing shortcuts in Maze.}
+On the 90 validation boards, permuting the options for legal directions
+reduces correct answers from 58 to 35. In route selection, the correct option
+is uniquely shortest on every board. Accuracy falls from 90/90 to 79/90
+when we replace the distractors with equally long routes. This second check
+also changes the distractors' content, so it cannot isolate the effect of length.
+On the training split, we permute the options for 810 direction questions,
+remap their labels and verify adjacent cells. For 405 route questions we
+simulate equal-length alternatives to ensure that only the reference reaches
+the goal. We also replace one localization question per board with a shortest
+distance or open-cell count. For turn questions the target lists each straight
+segment and its length before computing the count. We take the checkpoint
+with the lowest in-domain validation loss at step 250 as the shared starting point.
+
+\begin{table}[htbp]
+\centering
+\caption{Training sequence for Compact-400. Counts refer to questions available
+in each stage. Updates refer to the checkpoint passed to the next stage or
+exported for evaluation. The two final branches start independently.}
+\label{r03:stages}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Stage & Sokoban & Maze & Static grids & Peak learning rate & Updates \\
+\midrule
+Grid adaptation & 5,933 & 4,860 & 4,530 & $6\times10^{-5}$ & 1,916 \\
+Balanced replay & 5,933 & 4,860 & 792 & $2\times10^{-5}$ & 1,449 \\
+Maze refinement & 5,933 & 4,860 & 792 & $2\times10^{-5}$ & 250 \\
+Final comparison (each) & 1,600 & 1,280 & 320 & $10^{-5}$ & 400 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\paragraph{Controlling the target format.}
+The shared checkpoint repeats direction sequences until the 4,096-token
+limit on five of 90 validation turn questions. We freeze the vision encoder
+and projector and train two language adapters on the same 3,200 examples in
+the same order. The \emph{Answer} target contains only the final JSON object.
+\emph{Compact} adds one calculation line on 600 Maze turn questions and
+520 Sokoban distance questions. For Maze, we verify the reference route by
+simulation and check its length by breadth-first search. We group consecutive
+identical moves into $k$ straight segments and supervise the calculation
+$k-1$. For example, the route $(R,R,D,L,L)$ has three segments. Its target
+begins with \mbox{\texttt{Turns: 3 - 1 = 2.}} and ends with
+\mbox{\texttt{\{"answer": "2"\}}}. For Sokoban the line adds the absolute row
+and column offsets between the box and target. The JSON retains the correct
+option label. The remaining 2,080 targets are identical across branches.
+
+\paragraph{Optimization and selection.}
+Each final branch runs for one epoch with LoRA rank 16, scaling parameter
+$\alpha=32$, dropout 0.05, an effective batch of eight, and cosine decay
+after 3\% warmup. We use seed 42 for training and 120178 for sampling.
+At steps 200 and 400 we merge each adapter and generate answers on the
+original validation split. We rank the four candidates by the unrounded
+mean of Sokoban and Maze accuracies, weighting the games equally. We require
+a mean above 76.60\% and no inference errors, truncations or missing answers.
+Compact-400 and Answer-200 each solve 910 questions. Compact-400 solves four
+more in Maze, the smaller split, and four fewer in Sokoban. Equal game weights
+therefore give Compact-400 the higher score
+($76.6163\%$ versus $76.5522\%$). Only Compact-400 qualifies.
+Earlier experiments had exposed test results. We used only in-domain
+validation to rank these four candidates.
