@@ -1,0 +1,112 @@
+% Role 01: Data Construction and Verification
+% Include before the supervised fine-tuning subsection.
+% Required package: booktabs
+
+\subsection{Data Construction and Verification}
+\label{sec:role01-data}
+
+To construct reliable training data for visual reasoning, we adopt
+a three-stage pipeline consisting of procedural data generation,
+board-level dataset partitioning, and independent answer verification.
+The pipeline is designed to ensure data quality, prevent information
+leakage, and support reproducible experiments.
+
+\paragraph{Procedural data generation.}
+We extend the course-provided Sokoban generator to support
+seed-controlled generation and automatic configuration recording.
+Using a fixed random seed of 42, we generate 1{,}650 boards across
+three grid sizes ($5\times5$, $8\times8$, and $12\times12$),
+with 550 boards per size.
+
+Each of the 825 single-box boards supports six question types,
+whereas the remaining 825 multi-box boards, containing two or
+three boxes, support two questions concerning the player's
+initial and final positions.
+Of the 6{,}600 attempted questions, 14 cannot be generated
+due to the absence of legal moves or reachable navigation
+endpoints, with seven cases in each category.
+The resulting dataset contains 6{,}586 valid questions spanning
+three reasoning categories: target perception (2{,}475),
+state prediction (2{,}468), and strategy optimization (1{,}643).
+
+\paragraph{Leakage-free dataset partitioning.}
+Question-level random splitting may introduce information leakage
+because multiple questions can share the same board configuration.
+Moreover, independently generated boards may correspond to
+identical game states. For instance, the 1{,}650 generated
+Sokoban boards represent only 1{,}580 distinct states.
+
+To address this issue, we perform dataset partitioning at the
+board-state level. Following the course-provided checker,
+we identify each state using a fingerprint derived from the
+game name, grid dimensions, and all cell values.
+For each game, we sort and shuffle the unique fingerprints
+using seed 42, reserving 10\% for development.
+All questions associated with the same fingerprint are assigned
+to the same split.
+
+As summarized in Table~\ref{tab:role01-splits}, the initial
+supervised fine-tuning dataset contains 10{,}793 training
+questions and 1{,}193 development questions.
+The course-provided checker confirms that the training and
+development sets are disjoint at the board-state level and
+that neither overlaps with the official in-domain test states.
+
+\begin{table}[t]
+\centering
+\caption{Statistics of the in-domain datasets used for initial
+supervised fine-tuning. States denote unique board configurations.
+Each game follows a 90:10 board-level split.}
+\label{tab:role01-splits}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{lrrrrr}
+\toprule
+& \multicolumn{2}{c}{Training}
+& \multicolumn{2}{c}{Development}
+& Total \\
+\cmidrule(lr){2-3}
+\cmidrule(lr){4-5}
+\cmidrule(lr){6-6}
+Game & States & Questions & States & Questions & Questions \\
+\midrule
+Sokoban & 1{,}422 & 5{,}933 & 158 & 653 & 6{,}586 \\
+Maze    & 810 & 4{,}860 & 90 & 540 & 5{,}400 \\
+\midrule
+\textbf{Total}
+& \textbf{2{,}232}
+& \textbf{10{,}793}
+& \textbf{248}
+& \textbf{1{,}193}
+& \textbf{11{,}986} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Independent answer verification.}
+To ensure the correctness of generated supervision, we implement
+an independent verifier that evaluates each Sokoban reference
+answer against its corresponding question and stored board state.
+The verifier extracts player coordinates, computes Manhattan
+distances, and simulates action sequences according to the
+task-specific rules.
+
+For minimum-solution-length questions, we employ breadth-first
+search (BFS) over joint player--box states, assigning a unit
+cost to each movement or push.
+For navigation questions, boxes are treated as obstacles.
+The verifier replays each selected path to validate action
+legality and endpoint correctness, and subsequently compares
+its length against the shortest-path distance.
+All 6{,}586 Sokoban reference answers pass the verification
+procedure, yielding a verification pass rate of 100\%.
+
+\paragraph{Reproducibility.}
+We further assess reproducibility by independently repeating
+the Sokoban generation and partitioning procedures under
+identical random seeds, software environments, and project paths.
+We compare the SHA-256 hashes of 3{,}307 files, including
+1{,}650 board images, 1{,}650 state files, and seven annotation
+and metadata files.
+All hashes match across runs, confirming byte-level consistency
+under the tested conditions.
