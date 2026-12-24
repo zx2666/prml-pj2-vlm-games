@@ -4,6 +4,8 @@
 
 [03 → 04 模型交接、训练代码与复现步骤](topic2-vlm-games/training/main_sft/README.md) · [官方成绩](topic2-vlm-games/training/main_sft/results/by_game.csv)
 
+[03 英文训练方法正文](topic2-vlm-games/paper/03_part/role03_en.tex) · [PDF 预览](topic2-vlm-games/paper/03_part/main.pdf) · [合稿说明](topic2-vlm-games/paper/03_part/README.md)
+
 短算式续训 `compact-400` 的域内验证均分为 **76.6163%**。官方测试中，Sokoban 为 74.55%，Maze 为 79.76%，Snake 为 33.60%，三游戏等权平均为 **62.64%**。
 
 ## 选题 2 课程材料
