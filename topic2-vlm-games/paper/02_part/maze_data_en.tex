@@ -1,0 +1,30 @@
+\subsection{Maze data construction and verification}
+\label{r02:maze}
+
+The course provides a Java Maze generator whose random draws are not seeded. To obtain a reproducible training set we reimplemented its board construction, six question templates, option construction, and image rendering in Python with a seeded random number generator, while keeping the generated questions in the official format. Each board is a square grid of size $9\times9$, $11\times11$, or $13\times13$; cells encode empty, wall, player, and goal states, and every board produces exactly six questions (Table~\ref{tab:r02-maze-questions}), for which question IDs and answer types follow the official test set.
+
+\begin{table}[t]
+\centering
+\caption{The six Maze question types produced for every board. ``Free'' questions have no options field in the official data format.}
+\label{tab:r02-maze-questions}
+\begin{tabular}{clll}
+\toprule
+ID & Question & Answer type & qa\_level \\
+\midrule
+1 & Player position & Multiple choice (letter) & Easy \\
+2 & Goal position & Multiple choice (letter) & Easy \\
+3 & Path to goal & Multiple choice (letter) & Medium \\
+4 & Number of turns & Free numeric string & Hard \\
+5 & Available directions & Multiple choice (letter) & Easy \\
+6 & Position after moving & Multiple choice (letter) & Medium \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We generate 300 boards per size, giving 900 boards and 5,400 questions. Each board is summarised by a SHA-256 fingerprint over the game name, grid dimensions, and all cell values; a board whose fingerprint appears in the official test-set exclusion list (210 boards across Sokoban and Maze) or repeats an earlier generated board is rejected and resampled. The generated set contains 900 unique boards (\texttt{excluded\_hits}=0, \texttt{duplicate\_hits}=3) with seed 20251210. We split by board, not by question: the 810/90 board split yields 4,860 training questions and 540 validation questions, with zero board overlap between the two splits. Because all six questions on a board share the same image and state, this board-level protocol prevents the same image from appearing on both sides of the split.
+
+\paragraph{Verification against the official test set.}
+We verify the reimplementation against the 504 official Maze test questions (84 boards). Four question types (1, 2, 5, and 6; 84 each) are recomputed deterministically from the stored state, with the reference direction supplied for type~6; all match the official answers. For the two path-based types, all 84 reference paths are legal walks from player to goal (type~3), and the reference turn counts equal the number of turns on the corresponding reference path (type~4). Static question text and all option and answer labels match the official templates for all 504 rows; option ordering in our generator is made deterministic, so we compare answer content rather than letter position. We also render the 84 official test boards with our renderer: the mean absolute pixel difference is 0.952/255, and 1.12\% of pixels differ by more than 8/255, confined to font antialiasing and the edge of the player disc, while maze cells are pixel-identical.
+
+\paragraph{Text-grid variant.}
+For dual-modal diagnostics we export an equivalent text-grid view of all 5,400 questions, in which the same board is given as a textual grid and the question, options, and answer are unchanged. This variant is provided for diagnostic use and is not part of the main training mixture.
